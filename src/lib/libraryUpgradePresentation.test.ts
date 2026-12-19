@@ -15,7 +15,7 @@ import {
   requestUpgradeSourceWhenReady,
   resolveUpgradeSourceRequest,
   shouldShowUpgradeToV2Action,
-} from "./LibraryPanel";
+} from "./libraryUpgradePresentation";
 import { uiText } from "../i18n/uiText";
 
 function asItem(

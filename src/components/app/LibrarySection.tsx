@@ -12,10 +12,8 @@ import type { useScoreLibrary } from "../../hooks/useScoreLibrary";
 import type { useScoreUpgradeGuard } from "../../hooks/useScoreUpgradeGuard";
 import type { useV1ToV2UpgradePreferences } from "../../hooks/useV1ToV2UpgradePreferences";
 import { getLocalLibraryMoveTarget } from "../../lib/libraryGroups";
-import {
-  getV1ToV2UpgradePreferenceReadiness,
-  LibraryPanel,
-} from "../LibraryPanel";
+import { getV1ToV2UpgradePreferenceReadiness } from "../../lib/libraryUpgradePresentation";
+import { LibraryPanel } from "../LibraryPanel";
 
 type LibrarySectionProps = {
   multiSelect: ReturnType<typeof useMultiSelect>;

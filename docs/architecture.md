@@ -88,11 +88,16 @@ src/lib/tauriApi.ts                 唯一的前端 Tauri 命令封装入口
 - 生产构建：发布前运行 `npm run build`；Windows 相关改动需要在 Windows 实机验证播放、窗口消息和录制。
 - 纯搬移/拆分：不新增成片测试；保留现有测试并修正 import。只有出现现有测试未覆盖的具体回归风险时，才补一个聚焦用例。
 
-## 当前仍待拆分
+## 已拆分与仍待拆分
 
-第一轮重构只处理了 `App.tsx` 的组合职责。以下文件仍是后续阶段的候选，不应在一次改动中一起重写：
+已经完成的阶段：
 
-- `src/components/LibraryPanel.tsx`
+- `App.tsx` 的关闭确认、拖拽和分页面视图已拆到 `src/components/app/` 与独立 Hook。
+- `LibraryPanel.tsx` 的展示组件已拆到 `src/components/library/`；升级动作等纯逻辑已拆到 `src/lib/libraryUpgradePresentation.ts`。
+
+以下文件仍是后续阶段的候选，不应在一次改动中一起重写：
+
+- `src/components/library/LibrarySongTable.tsx`（表格行与拖选交互仍集中在一个文件）
 - `src/components/BottomPlayer.tsx`
 - `src/components/SettingsPanel.tsx`
 - `src/components/AppShell.tsx`
