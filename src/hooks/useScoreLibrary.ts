@@ -124,7 +124,7 @@ type UpgradeSongToV2ExecutionOptions = {
   resolvedSourceSong?: Song;
 };
 
-const BUILT_IN_PAGE_SIZE = 100;
+const BUILT_IN_PAGE_SIZE = 10;
 
 export function useScoreLibrary({
   appendLog,
@@ -620,8 +620,7 @@ export function useScoreLibrary({
   function handleLibraryCategoryChange(category: LibraryCategoryId) {
     startTransition(() => {
       setSelectedLibraryCategory(category);
-      setBuiltInPage(1);
-
+      // Keep the in-memory built-in page when switching categories. An app restart resets it.
       if (category === "playlists" && selectedPlaylistId === null) {
         setSelectedPlaylistId(playlists[0]?.id ?? null);
       }
