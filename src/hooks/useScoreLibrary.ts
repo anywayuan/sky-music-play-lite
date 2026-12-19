@@ -10,91 +10,52 @@ import {
   useState,
 } from "react";
 import type { LibraryCategoryId } from "../components/AppShell";
-import { useLibrarySorting } from "./useLibrarySorting";
-import { getLibraryPageItems, getLibrarySongPage } from "../lib/libraryPagination";
-import { supportsAdditionSort } from "../lib/librarySorting";
-import { getLibraryCategoryItems, getLibrarySongCategory, moveLocalLibrarySong, moveLocalLibrarySongs } from "../lib/libraryGroups";
-import type { LibrarySortingControls } from "../types/librarySorting";
+import { getLibrarySongPage } from "../lib/libraryPagination";
+import {
+  getLibraryCategoryItems,
+  getLibrarySongCategory,
+  moveLocalLibrarySong,
+  moveLocalLibrarySongs,
+} from "../lib/libraryGroups";
 import type { UiText } from "../i18n/uiText";
-import { loadBuiltInScoreById } from "../lib/builtinScoreLoader";
 import { loadBuiltInLibrarySongs } from "../lib/builtinScores";
 import { formatText } from "../lib/formatText";
-import { InFlightByKey } from "../lib/inFlightByKey";
 import { ImportedScoreSongLoader } from "../lib/importedScoreSongLoader";
 import {
-  formatImportError,
-  formatImportFailureSummary,
-  type ImportFailure,
-} from "../lib/importErrors";
-import {
-  addLikedSongs,
-  addSongToPlaylist,
-  createPlaylist,
-  enrichLocalSongFormatVersion,
-  filterSongsByQuery,
-  getLibrarySongFormatVersion,
-  getLibrarySongName,
   isSongLiked,
   removeSongFromAllCollections,
-  removeSongFromPlaylist,
-  toggleLikedSong,
 } from "../lib/libraryCollections";
-import {
-  loadLocalImportedSongForPlayback,
-  validateLoadedLocalSong,
-} from "../lib/localImportedSongPlayback";
-import {
-  cleanupMissingImportedScores,
-  resolveImportedScoreAfterExistenceCheck,
-} from "../lib/missingImportedScores";
-import {
-  collectRemovedLibrarySongs,
-  type RemovedLibrarySong,
-} from "../lib/missingScorePlaybackSync";
 import { deleteLocalSongWithScoreFile } from "../lib/localSongDeletion";
-import {
-  isSupportedScoreFileName,
-  parseScoreFileContent,
-} from "../lib/scoreFileImport";
-import {
-  storeUniqueImportedSongs,
-  type ParsedImportedSong,
-} from "../lib/scoreLibraryImport";
-import { persistRecordedSong } from "../lib/recordedScoreLibrary";
-import {
-  deleteImportedScoreFile,
-  exportImportedScoreSong,
-  importedScoreFileExists,
-  openExportedScoresDirectory,
-  readImportedScoreSong,
-  saveImportedScoreSong as saveImportedScoreSongFile,
-} from "../lib/tauriApi";
+import { deleteImportedScoreFile } from "../lib/tauriApi";
 import type { PersistedAppData } from "../types/appData";
 import type {
-  AddSongToPlaylistResult,
   BuiltInLibrarySong,
   LibrarySong,
   LibrarySongId,
   LikedSongEntry,
-  LocalLibrarySong,
   LocalLibraryGroup,
+  LocalLibrarySong,
   MigrationFallbackSongs,
   UserPlaylist,
 } from "../types/library";
-import type { Song } from "../types/score";
+import { getCreatedV2LibraryCopyState } from "../lib/v1ToV2LibraryUpgrade";
+import type { RemovedLibrarySong } from "../lib/missingScorePlaybackSync";
+import { useLibraryCollections } from "./scoreLibrary/useLibraryCollections";
 import {
-  V1ToV2ConversionError,
-  type V1ToV2ConversionOptions,
-} from "../lib/v1ToV2Conversion";
-import {
-  createV2LocalLibraryCopy,
-  getCreatedV2LibraryCopyState,
-  getV2UpgradeDuplicateNotice,
-} from "../lib/v1ToV2LibraryUpgrade";
-import {
-  getIsScoreUpgradeInProgress as readScoreUpgradeInProgress,
-  runWithScoreUpgradeInProgress,
-} from "../lib/scoreUpgradeOperation";
+  BUILT_IN_PAGE_SIZE,
+  useLibraryViewState,
+} from "./scoreLibrary/useLibraryViewState";
+import { useMissingLocalSongsCleanup } from "./scoreLibrary/useMissingLocalSongsCleanup";
+import { useScoreLibraryImportExport } from "./scoreLibrary/useScoreLibraryImportExport";
+import { useScoreLibrarySongLoadingState } from "./scoreLibrary/useScoreLibrarySongLoadingState";
+import { useScoreLibrarySongLoaders } from "./scoreLibrary/useScoreLibrarySongLoaders";
+import { useScoreLibraryUpgrade } from "./scoreLibrary/useScoreLibraryUpgrade";
+import type { LocateScoreRequest } from "./scoreLibrary/types";
+
+export type {
+  LocateScoreRequest,
+  UpgradeSongToV2Result,
+} from "./scoreLibrary/types";
 
 type UseScoreLibraryOptions = {
   appendLog: (entry: string) => void;
@@ -108,23 +69,6 @@ type UseScoreLibraryOptions = {
 type DeleteLocalSongOptions = {
   stopPlaybackBeforeDelete?: boolean;
 };
-
-export type LocateScoreRequest = {
-  requestId: number;
-  songId: LibrarySongId;
-};
-
-export type UpgradeSongToV2Result =
-  | { status: "created"; librarySong: LocalLibrarySong }
-  | { status: "duplicate"; message: string }
-  | { status: "failed"; message: string };
-
-type UpgradeSongToV2ExecutionOptions = {
-  getBlockedMessage?: () => string | null;
-  resolvedSourceSong?: Song;
-};
-
-const BUILT_IN_PAGE_SIZE = 10;
 
 export function useScoreLibrary({
   appendLog,
@@ -154,20 +98,7 @@ export function useScoreLibrary({
     null,
   );
   const [importError, setImportError] = useState("");
-  const [loadingBuiltInSongIds, setLoadingBuiltInSongIds] = useState<
-    Set<LibrarySongId>
-  >(new Set());
-  const [loadingLocalSongIds, setLoadingLocalSongIds] = useState<
-    Set<LibrarySongId>
-  >(new Set());
-  const [exportingLocalSongIds, setExportingLocalSongIds] = useState<
-    Set<LibrarySongId>
-  >(new Set());
-  const builtInSongLoadRef = useRef(new InFlightByKey<Song | null>());
   const importedScoreSongLoaderRef = useRef(new ImportedScoreSongLoader());
-  const isScoreUpgradeInProgressRef = useRef(false);
-  const localSongLoadCountsRef = useRef(new Map<LibrarySongId, number>());
-  const exportingLocalSongIdsRef = useRef(new Set<LibrarySongId>());
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [builtInPage, setBuiltInPage] = useState(1);
@@ -176,7 +107,7 @@ export function useScoreLibrary({
   );
   const selectedSongIdRef = useRef<LibrarySongId | null>(null);
   const [playbackSongId, setPlaybackSongId] = useState<LibrarySongId | null>(
-  null,
+    null,
   );
   const playbackSongIdRef = useRef<LibrarySongId | null>(null);
   const [locateScoreRequest, setLocateScoreRequest] =
@@ -233,95 +164,27 @@ export function useScoreLibrary({
     () => getLibraryCategoryItems(allLibraryItems, selectedLibraryCategory, selectedPlaylist),
     [allLibraryItems, selectedLibraryCategory, selectedPlaylist],
   );
-  const librarySorting = useLibrarySorting({
-    allItems: allLibraryItems,
-    categoryItems: categoryLibraryItems,
-    category: selectedLibraryCategory,
-    playlistId: selectedPlaylist?.id ?? null,
-    playlists,
-    setPlaylists,
-    likedSongs,
-    searchQuery,
-    deferredQuery: deferredSearchQuery,
+  const {
+    builtInPagination,
+    librarySorting,
+    pagedVisibleLibraryItems,
+    sortingControls,
+    visibleLibraryItems,
+  } = useLibraryViewState({
+    allLibraryItems,
+    builtInPage,
+    categoryLibraryItems,
     catalogReady: hasLoadedBuiltInSongs,
+    deferredSearchQuery,
+    likedSongs,
+    playlists,
+    searchQuery,
+    selectedLibraryCategory,
+    selectedPlaylistId: selectedPlaylist?.id ?? null,
+    selectedSongId,
+    setBuiltInPage,
+    setPlaylists,
   });
-  // Playback captures the existing category/search sequence. Display sorting
-  // must not silently change repeat/shuffle context when a sort mode changes.
-  const visibleLibraryItems = useMemo(
-    () => filterSongsByQuery(categoryLibraryItems, deferredSearchQuery),
-    [categoryLibraryItems, deferredSearchQuery],
-  );
-  const sortedVisibleLibraryItems = useMemo(
-    () => filterSongsByQuery(librarySorting.sortedItems, deferredSearchQuery),
-    [librarySorting.sortedItems, deferredSearchQuery],
-  );
-  const builtInPagination = useMemo(() => {
-    if (selectedLibraryCategory !== "built-in") {
-      return null;
-    }
-
-    const total = visibleLibraryItems.length;
-    const pageCount = Math.max(1, Math.ceil(total / BUILT_IN_PAGE_SIZE));
-    const page = Math.min(Math.max(builtInPage, 1), pageCount);
-    const start = total === 0 ? 0 : (page - 1) * BUILT_IN_PAGE_SIZE + 1;
-    const end = Math.min(page * BUILT_IN_PAGE_SIZE, total);
-
-    return {
-      end,
-      onNextPage: () =>
-        startTransition(() => {
-          setBuiltInPage((currentPage) => Math.min(currentPage + 1, pageCount));
-        }),
-      onPageChange: (nextPage: number) => {
-        if (!Number.isSafeInteger(nextPage)) {
-          return;
-        }
-
-        startTransition(() => {
-          setBuiltInPage(Math.min(Math.max(nextPage, 1), pageCount));
-        });
-      },
-      onPreviousPage: () =>
-        startTransition(() => {
-          setBuiltInPage((currentPage) => Math.max(currentPage - 1, 1));
-        }),
-      page,
-      pageCount,
-      pageSize: BUILT_IN_PAGE_SIZE,
-      start,
-      total,
-    };
-  }, [builtInPage, selectedLibraryCategory, visibleLibraryItems.length]);
-  const pagedVisibleLibraryItems = useMemo(() => {
-    if (selectedLibraryCategory !== "built-in" || builtInPagination === null) {
-      return sortedVisibleLibraryItems;
-    }
-
-    return getLibraryPageItems(
-      sortedVisibleLibraryItems, builtInPagination.page, builtInPagination.pageSize,
-    );
-  }, [builtInPagination, selectedLibraryCategory, sortedVisibleLibraryItems]);
-  const sortingControls: LibrarySortingControls = {
-    mode: librarySorting.mode,
-    supportsAdded: supportsAdditionSort(selectedLibraryCategory),
-    canEdit: librarySorting.canEdit,
-    isEditing: librarySorting.isEditing,
-    canReorder: librarySorting.canReorder,
-    onToggleEditing: librarySorting.toggleEditing,
-    onModeChange: (mode) => {
-      const nextItems = librarySorting.setMode(mode);
-      if (nextItems) {
-        // Keep the selected built-in song visible after sorting; the bottom
-        // player still resolves selection against the current visible page.
-        setBuiltInPage(selectedLibraryCategory === "built-in"
-          ? getLibrarySongPage(filterSongsByQuery(nextItems, deferredSearchQuery), selectedSongId, BUILT_IN_PAGE_SIZE)
-          : 1);
-      }
-    },
-    onReorder: (songId, targetId, position) => librarySorting.reorder(
-      songId, targetId, position, pagedVisibleLibraryItems.map(item => item.librarySong.id),
-    ),
-  };
   const hasSearchQuery = searchQuery.trim().length > 0;
   const validCollectionSongIds = useMemo(
     () => librarySongs.map((librarySong) => librarySong.id),
@@ -407,183 +270,139 @@ export function useScoreLibrary({
     setPlaybackSongId(songId);
   }
 
-  async function handleImportScoreFiles(files: File[]) {
-    if (files.length === 0) {
-      return;
-    }
-
-    const failedImports: ImportFailure[] = [];
-    const importedSongsFromFiles: ParsedImportedSong[] = [];
-    let successfulFileCount = 0;
-
-    for (const file of files) {
-      try {
-        if (!isSupportedScoreFileName(file.name)) {
-          throw new Error(text.score.unsupportedFile);
-        }
-
-        const content = await file.text();
-        const songs = parseScoreFileContent(content);
-
-        importedSongsFromFiles.push(
-          ...songs.map((song) => ({
-            fileName: file.name,
-            song,
-          })),
-        );
-        successfulFileCount += 1;
-      } catch (error) {
-        failedImports.push({
-          error: formatImportError(error, text),
-          fileName: file.name,
-        });
-      }
-    }
-
-    if (importedSongsFromFiles.length > 0) {
-      const storedImportResult = await storeUniqueImportedSongs({
-        existingLibrarySongs: librarySongsRef.current,
-        importedSongs: importedSongsFromFiles,
-        saveImportedScoreSong: async (songId, song) => {
-          await saveImportedScoreSongFile(songId, song);
-          importedScoreSongLoaderRef.current.seed(songId, song);
-        },
-      });
-      const { skippedDuplicateSongs, storedLibrarySongs } = storedImportResult;
-
-      failedImports.push(...storedImportResult.failedImports);
-
-      skippedDuplicateSongs.forEach((song) => {
-        appendLog(
-          formatText(text.logs.duplicateImportSkipped, {
-            songName: song.name,
-          }),
-        );
-      });
-
-      if (skippedDuplicateSongs.length > 0) {
-        const skippedMessage =
-          skippedDuplicateSongs.length === 1
-            ? formatText(text.logs.duplicateImportSkipped, {
-                songName: skippedDuplicateSongs[0]?.name ?? "",
-              })
-            : formatText(text.logs.duplicateImportSkippedSummary, {
-                count: skippedDuplicateSongs.length,
-              });
-
-        showNotice?.(skippedMessage);
-      }
-
-      if (storedLibrarySongs.length === 0) {
-        if (failedImports.length === 0) {
-          setImportError("");
-        }
-      } else {
-        const firstImportedLibrarySong = storedLibrarySongs[0];
-
-        setLocalLibrarySongs((currentSongs) => {
-          const nextSongs = [...currentSongs, ...storedLibrarySongs];
-
-          localLibrarySongsRef.current = nextSongs;
-          return nextSongs;
-        });
-
-        if (firstImportedLibrarySong) {
-          updateSelectedSongId(firstImportedLibrarySong.id);
-          setSelectedLibraryCategory("local-imports");
-          setSearchQuery("");
-          requestLocateSong(firstImportedLibrarySong.id);
-        }
-
-        setImportError("");
-        appendLog(
-          formatText(text.logs.importedScoresFromFiles, {
-            count: storedLibrarySongs.length,
-            fileCount: successfulFileCount,
-          }),
-        );
-      }
-    }
-
-    if (failedImports.length > 0) {
-      setImportError(formatImportFailureSummary(failedImports));
-
-      failedImports.forEach(({ error, fileName }) => {
-        appendLog(
-          formatText(text.logs.importFailed, {
-            error,
-            fileName,
-          }),
-        );
-      });
-    }
+  function requestLocateSong(songId: LibrarySongId) {
+    setLocateScoreRequest((currentRequest) => ({
+      requestId: (currentRequest?.requestId ?? 0) + 1,
+      songId,
+    }));
   }
 
-  async function handleSaveRecordedSong(
-    song: Song,
-  ): Promise<LocalLibrarySong> {
-    onBeforeLibraryMutation();
-
-    const librarySong = await persistRecordedSong({
-      saveImportedScoreSong: saveImportedScoreSongFile,
-      song,
-    });
-
-    importedScoreSongLoaderRef.current.seed(librarySong.id, song);
-    applyCreatedScoreToLibrary(librarySong);
-
-    return librarySong;
-  }
-
-  async function handleExportLocalSong(songId: LibrarySongId) {
-    const librarySong = localLibrarySongsRef.current.find(
-      (candidate) => candidate.id === songId,
+  function applyCreatedScoreToLibrary(librarySong: LocalLibrarySong) {
+    const successState = getCreatedV2LibraryCopyState(
+      localLibrarySongsRef.current,
+      librarySong,
     );
 
-    if (!librarySong || exportingLocalSongIdsRef.current.has(songId)) {
-      return;
-    }
-
-    exportingLocalSongIdsRef.current.add(songId);
-    setExportingLocalSongIds(new Set(exportingLocalSongIdsRef.current));
-
-    try {
-      const exportedFile = await exportImportedScoreSong(songId);
-      const successMessage = formatText(text.logs.localScoreExported, {
-        fileName: exportedFile.fileName,
-      });
-      appendLog(successMessage);
-      showNotice?.(successMessage);
-
-      try {
-        await openExportedScoresDirectory();
-      } catch (error) {
-        const warningMessage = formatText(
-          text.logs.exportedScoreFolderOpenFailed,
-          {
-            error: formatUpgradeError(error),
-            path: exportedFile.path,
-          },
-        );
-        appendLog(warningMessage);
-        showNotice?.(warningMessage);
-      }
-    } catch (error) {
-      const failureMessage = formatText(text.logs.localScoreExportFailed, {
-        error: formatUpgradeError(error),
-        songName: librarySong.metadata.name,
-      });
-      appendLog(failureMessage);
-      showNotice?.(failureMessage);
-    } finally {
-      exportingLocalSongIdsRef.current.delete(songId);
-      setExportingLocalSongIds(new Set(exportingLocalSongIdsRef.current));
-    }
+    localLibrarySongsRef.current = successState.localLibrarySongs;
+    librarySongsRef.current = [
+      ...librarySongsRef.current.filter(
+        (currentSong) => currentSong.source === "built-in",
+      ),
+      ...successState.localLibrarySongs,
+    ];
+    setLocalLibrarySongs(successState.localLibrarySongs);
+    updateSelectedSongId(successState.selectedSongId);
+    setSelectedLibraryCategory(successState.selectedCategory);
+    setSearchQuery(successState.searchQuery);
+    requestLocateSong(successState.locateSongId);
   }
 
-  function isLocalSongExporting(songId: LibrarySongId) {
-    return exportingLocalSongIds.has(songId);
-  }
+  const {
+    beginLocalSongLoading,
+    clearAllLocalSongLoading,
+    clearLocalSongLoading,
+    isBuiltInSongLoading,
+    isSongLoading,
+    setBuiltInSongLoading,
+  } = useScoreLibrarySongLoadingState();
+  const { removeMissingLocalSongs } = useMissingLocalSongsCleanup({
+    clearLocalSongLoading,
+    importedScoreSongLoaderRef,
+    librarySongsRef,
+    likedSongsRef,
+    localLibrarySongsRef,
+    migrationFallbackSongsRef,
+    onBeforeMissingPlaybackSongRemoval,
+    onMissingLocalSongsRemoved,
+    playbackSongIdRef,
+    playlistsRef,
+    selectedSongIdRef,
+    setLikedSongs,
+    setLocalLibrarySongs,
+    setLocateScoreRequest,
+    setMigrationFallbackSongs,
+    setPlaylists,
+    updatePlaybackSongId,
+    updateSelectedSongId,
+  });
+  const {
+    preloadBuiltInSong,
+    preloadSong,
+    resolveLibrarySong,
+    resolveSongForPlayback,
+    resolveSongForWarmPreparation,
+  } = useScoreLibrarySongLoaders({
+    appendLog,
+    beginLocalSongLoading,
+    importedScoreSongLoaderRef,
+    librarySongsRef,
+    localLibrarySongsRef,
+    migrationFallbackSongsRef,
+    removeMissingLocalSongs,
+    setBuiltInLibrarySongs,
+    setBuiltInSongLoading,
+    setLocalLibrarySongs,
+    showNotice,
+    text,
+  });
+  const {
+    getIsScoreUpgradeInProgress,
+    handleUpgradeSongToV2,
+    reportUpgradeSourceLoadFailure,
+  } = useScoreLibraryUpgrade({
+    appendLog,
+    applyCreatedScoreToLibrary,
+    importedScoreSongLoaderRef,
+    librarySongsRef,
+    resolveLibrarySong,
+    showNotice,
+    text,
+  });
+  const {
+    handleExportLocalSong,
+    handleImportScoreFiles,
+    handleSaveRecordedSong,
+    isLocalSongExporting,
+  } = useScoreLibraryImportExport({
+    appendLog,
+    applyCreatedScoreToLibrary,
+    importedScoreSongLoaderRef,
+    librarySongsRef,
+    localLibrarySongsRef,
+    onBeforeLibraryMutation,
+    requestLocateSong,
+    setImportError,
+    setLocalLibrarySongs,
+    setSearchQuery,
+    setSelectedLibraryCategory,
+    showNotice,
+    text,
+    updateSelectedSongId,
+  });
+  const {
+    handleAddSongToPlaylist,
+    handleAddSongsToLiked,
+    handleAddSongsToPlaylist,
+    handleCreatePlaylist,
+    handleCreatePlaylistWithSong,
+    handleCreatePlaylistWithSongs,
+    handleDeletePlaylist,
+    handleRemoveSongsFromLiked,
+    handleRemoveSongsFromPlaylist,
+    handleRenamePlaylist,
+    handleToggleLikedSong,
+  } = useLibraryCollections({
+    appendLog,
+    librarySongsRef,
+    playlists,
+    selectedPlaylistId,
+    setLikedSongs,
+    setPlaylists,
+    setSelectedLibraryCategory,
+    setSelectedPlaylistId,
+    showNotice,
+    text,
+  });
 
   function handleSelectImportedSong(songIndex: number | null) {
     selectSongByIndex(songIndex);
@@ -630,13 +449,6 @@ export function useScoreLibrary({
   function handleSearchQueryChange(query: string) {
     setSearchQuery(query);
     setBuiltInPage(1);
-  }
-
-  function requestLocateSong(songId: LibrarySongId) {
-    setLocateScoreRequest((currentRequest) => ({
-      requestId: (currentRequest?.requestId ?? 0) + 1,
-      songId,
-    }));
   }
 
   function handleLocateSelectedSong() {
@@ -693,153 +505,6 @@ export function useScoreLibrary({
     );
     applyLocalSongGroupChanges(nextSongs);
     return movedSongIds;
-  }
-
-  function handleToggleLikedSong(songIndex: number) {
-    const librarySong = librarySongsRef.current[songIndex];
-
-    if (!librarySong) {
-      return;
-    }
-
-    setLikedSongs((currentLikedSongs) =>
-      toggleLikedSong(currentLikedSongs, librarySong.id),
-    );
-  }
-
-  function handleAddSongsToLiked(songIds: LibrarySongId[]) {
-    const selected = new Set(songIds);
-    const validIds = librarySongsRef.current.filter(song => selected.has(song.id)).map(song => song.id);
-    setLikedSongs(current => addLikedSongs(current, validIds));
-  }
-
-  function handleRemoveSongsFromLiked(songIds: LibrarySongId[]) {
-    const selected = new Set(songIds);
-    setLikedSongs(current => current.filter(entry => !selected.has(entry.songId)));
-  }
-
-  function handleCreatePlaylist(
-    playlistName: string = text.library.defaultPlaylistName,
-  ) {
-    const playlist = createPlaylist(
-      playlistName.trim() || text.library.defaultPlaylistName,
-    );
-
-    setPlaylists((currentPlaylists) => [...currentPlaylists, playlist]);
-    setSelectedPlaylistId(playlist.id);
-    setSelectedLibraryCategory("playlists");
-  }
-
-  function handleRenamePlaylist(playlistId: string, nextName: string) {
-    const playlist = playlists.find(
-      (currentPlaylist) => currentPlaylist.id === playlistId,
-    );
-
-    if (!playlist) {
-      return;
-    }
-
-    setPlaylists((currentPlaylists) =>
-      currentPlaylists.map((currentPlaylist) =>
-        currentPlaylist.id === playlistId
-          ? {
-              ...currentPlaylist,
-              name: nextName.trim() || playlist.name,
-              updatedAt: Date.now(),
-            }
-          : currentPlaylist,
-      ),
-    );
-  }
-
-  function handleDeletePlaylist(playlistId: string) {
-    const playlist = playlists.find(
-      (currentPlaylist) => currentPlaylist.id === playlistId,
-    );
-
-    if (!playlist) {
-      return;
-    }
-
-    setPlaylists((currentPlaylists) => {
-      const deletedPlaylistIndex = currentPlaylists.findIndex(
-        (currentPlaylist) => currentPlaylist.id === playlistId,
-      );
-      const nextPlaylists = currentPlaylists.filter(
-        (currentPlaylist) => currentPlaylist.id !== playlistId,
-      );
-
-      if (selectedPlaylistId === playlistId) {
-        setSelectedPlaylistId(
-          nextPlaylists[Math.min(deletedPlaylistIndex, nextPlaylists.length - 1)]
-            ?.id ?? null,
-        );
-      }
-
-      return nextPlaylists;
-    });
-  }
-
-  function handleAddSongToPlaylist(
-    playlistId: string,
-    songIndex: number,
-  ): AddSongToPlaylistResult {
-    const librarySong = librarySongsRef.current[songIndex];
-    const playlist = playlists.find(
-      (currentPlaylist) => currentPlaylist.id === playlistId,
-    );
-
-    if (!librarySong || !playlist) {
-      return { status: "missing" };
-    }
-
-    if (playlist.songIds.includes(librarySong.id)) {
-      const message = formatText(text.logs.playlistSongAlreadyExists, {
-        songName: getLibrarySongName(librarySong),
-      });
-
-      appendLog(message);
-      showNotice?.(message);
-      return { message, status: "duplicate" };
-    }
-
-    setPlaylists((currentPlaylists) =>
-      currentPlaylists.map((currentPlaylist) =>
-        currentPlaylist.id === playlistId
-          ? addSongToPlaylist(currentPlaylist, librarySong.id)
-          : currentPlaylist,
-      ),
-    );
-
-    return { status: "added" };
-  }
-
-  function handleCreatePlaylistWithSong(
-    songIndex: number,
-    playlistName: string = text.library.defaultPlaylistName,
-  ) {
-    const librarySong = librarySongsRef.current[songIndex];
-
-    if (!librarySong) {
-      return;
-    }
-
-    handleCreatePlaylistWithSongs([librarySong.id], playlistName);
-  }
-
-  function handleCreatePlaylistWithSongs(songIds: LibrarySongId[], playlistName: string) {
-    const availableIds = new Set(librarySongsRef.current.map(song => song.id));
-    const validIds = songIds.filter(id => availableIds.has(id));
-    if (validIds.length === 0) return;
-
-    const playlist = validIds.reduce(
-      addSongToPlaylist,
-      createPlaylist(playlistName.trim() || text.library.defaultPlaylistName),
-    );
-
-    setPlaylists((currentPlaylists) => [...currentPlaylists, playlist]);
-    setSelectedPlaylistId(playlist.id);
-    setSelectedLibraryCategory("playlists");
   }
 
   async function handleDeleteLocalSong(
@@ -899,290 +564,6 @@ export function useScoreLibrary({
     });
   }
 
-
-  function handleAddSongsToPlaylist(
-    playlistId: string,
-    songIds: LibrarySongId[],
-  ) {
-    const availableIds = new Set(librarySongsRef.current.map(song => song.id));
-    const ids = [...new Set(songIds)].filter(id => availableIds.has(id));
-    if (ids.length === 0) {
-      return;
-    }
-
-    setPlaylists((currentPlaylists) =>
-      currentPlaylists.map((currentPlaylist) => {
-        if (currentPlaylist.id !== playlistId) {
-          return currentPlaylist;
-        }
-        return ids.reduce(addSongToPlaylist, currentPlaylist);
-      }),
-    );
-  }
-
-  function handleRemoveSongsFromPlaylist(
-    playlistId: string,
-    songIds: LibrarySongId[],
-  ) {
-    const ids = Array.from(new Set(songIds));
-    if (ids.length === 0) {
-      return;
-    }
-
-    setPlaylists((currentPlaylists) =>
-      currentPlaylists.map((currentPlaylist) => {
-        if (currentPlaylist.id !== playlistId) {
-          return currentPlaylist;
-        }
-        let next = currentPlaylist;
-        for (const songId of ids) {
-          next = removeSongFromPlaylist(next, songId);
-        }
-        return next;
-      }),
-    );
-  }
-
-  async function handleUpgradeSongToV2(
-    sourceSongId: LibrarySongId,
-    conversionOptions: V1ToV2ConversionOptions,
-    executionOptions: UpgradeSongToV2ExecutionOptions = {},
-  ): Promise<UpgradeSongToV2Result> {
-    if (getIsScoreUpgradeInProgress()) {
-      return reportUpgradeFailure(text.logs.scoreUpgradeAlreadyInProgress);
-    }
-
-    const sourceLibrarySong = librarySongsRef.current.find(
-      (librarySong) => librarySong.id === sourceSongId,
-    );
-
-    if (!sourceLibrarySong) {
-      return reportUpgradeFailure(
-        formatText(text.logs.scoreUpgradeSourceLoadFailed, {
-          songName: text.logs.queueUnknownSong,
-        }),
-      );
-    }
-
-    const knownFormatVersion =
-      getLibrarySongFormatVersion(sourceLibrarySong);
-
-    if (knownFormatVersion !== 1) {
-      return reportUpgradeFailure(
-        knownFormatVersion === 2
-          ? text.logs.scoreUpgradeAlreadyV2
-          : text.logs.scoreUpgradeUnknownFormat,
-      );
-    }
-
-    const blockedMessage = executionOptions.getBlockedMessage?.() ?? null;
-
-    if (blockedMessage !== null) {
-      return reportUpgradeFailure(blockedMessage);
-    }
-
-    return runWithScoreUpgradeInProgress(
-      isScoreUpgradeInProgressRef,
-      async () => {
-        const result = await createV2LocalLibraryCopy({
-          conversionOptions,
-          getExistingLibrarySongs: () => librarySongsRef.current,
-          isMutationBlocked: () =>
-            (executionOptions.getBlockedMessage?.() ?? null) !== null,
-          loadSourceSong: () => {
-            if (executionOptions.resolvedSourceSong) {
-              return Promise.resolve(
-                executionOptions.resolvedSourceSong,
-              );
-            }
-
-            const currentSongIndex = librarySongsRef.current.findIndex(
-              (librarySong) => librarySong.id === sourceSongId,
-            );
-
-            return currentSongIndex < 0
-              ? Promise.resolve(null)
-              : resolveLibrarySong(currentSongIndex, {
-                  shouldLogFailure: false,
-                });
-          },
-          loadExistingSong: async (songId) => {
-            const currentSongIndex = librarySongsRef.current.findIndex(
-              (librarySong) => librarySong.id === songId,
-            );
-
-            return currentSongIndex < 0
-              ? null
-              : resolveLibrarySong(currentSongIndex, {
-                  shouldLogFailure: false,
-                });
-          },
-          saveImportedScoreSong: saveImportedScoreSongFile,
-          seedImportedScoreSong: (songId, song) => {
-            importedScoreSongLoaderRef.current.seed(songId, song);
-          },
-          sourceSongId,
-        });
-
-        if (result.status === "duplicate") {
-          const message = getV2UpgradeDuplicateNotice(
-            result.existingLibrarySong,
-            text.logs.scoreUpgradeDuplicate,
-          );
-
-          appendLog(message);
-          showNotice?.(message);
-          return { message, status: "duplicate" };
-        }
-
-        if (result.status === "failed") {
-          if (result.reason === "blocked") {
-            return reportUpgradeFailure(
-              executionOptions.getBlockedMessage?.() ??
-                text.logs.scoreUpgradeMutationBlocked,
-            );
-          }
-
-          if (result.reason === "source-load") {
-            return reportUpgradeFailure(
-              formatText(text.logs.scoreUpgradeSourceLoadFailed, {
-                songName: getLibrarySongName(sourceLibrarySong),
-              }),
-            );
-          }
-
-          if (result.reason === "storage") {
-            return reportUpgradeFailure(
-              formatText(text.logs.scoreUpgradeStorageFailed, {
-                error: formatUpgradeError(result.error),
-                songName: conversionOptions.name.trim(),
-              }),
-            );
-          }
-
-          return reportUpgradeFailure(
-            getConversionFailureMessage(result.error, text),
-          );
-        }
-
-        applyCreatedScoreToLibrary(result.librarySong);
-
-        const message = formatText(text.logs.scoreUpgradeSucceeded, {
-          songName: result.librarySong.metadata.name,
-        });
-
-        appendLog(message);
-        showNotice?.(message);
-        return { librarySong: result.librarySong, status: "created" };
-      },
-    );
-  }
-
-  function reportUpgradeSourceLoadFailure(
-    sourceSongId: LibrarySongId,
-  ) {
-    const sourceLibrarySong = librarySongsRef.current.find(
-      (librarySong) => librarySong.id === sourceSongId,
-    );
-    reportUpgradeFailure(
-      formatText(text.logs.scoreUpgradeSourceLoadFailed, {
-        songName: sourceLibrarySong
-          ? getLibrarySongName(sourceLibrarySong)
-          : text.logs.queueUnknownSong,
-      }),
-    );
-  }
-
-  function applyCreatedScoreToLibrary(librarySong: LocalLibrarySong) {
-    const successState = getCreatedV2LibraryCopyState(
-      localLibrarySongsRef.current,
-      librarySong,
-    );
-
-    localLibrarySongsRef.current = successState.localLibrarySongs;
-    librarySongsRef.current = [
-      ...librarySongsRef.current.filter(
-        (currentSong) => currentSong.source === "built-in",
-      ),
-      ...successState.localLibrarySongs,
-    ];
-    setLocalLibrarySongs(successState.localLibrarySongs);
-    updateSelectedSongId(successState.selectedSongId);
-    setSelectedLibraryCategory(successState.selectedCategory);
-    setSearchQuery(successState.searchQuery);
-    requestLocateSong(successState.locateSongId);
-  }
-
-  function getIsScoreUpgradeInProgress() {
-    return readScoreUpgradeInProgress(isScoreUpgradeInProgressRef);
-  }
-
-  function reportUpgradeFailure(message: string): UpgradeSongToV2Result {
-    appendLog(message);
-    showNotice?.(message);
-    return { message, status: "failed" };
-  }
-
-  function removeMissingLocalSongs(missingSongIds: LibrarySongId[]) {
-    const cleanup = cleanupMissingImportedScores({
-      likedSongs: likedSongsRef.current,
-      localLibrarySongs: localLibrarySongsRef.current,
-      migrationFallbackSongs: migrationFallbackSongsRef.current,
-      missingSongIds,
-      playbackSongId: playbackSongIdRef.current,
-      playlists: playlistsRef.current,
-      selectedSongId: selectedSongIdRef.current,
-    });
-
-    if (cleanup.removedSongIds.length === 0) {
-      return cleanup;
-    }
-
-    const removedSongIds = new Set(cleanup.removedSongIds);
-    const removedLibrarySongs = collectRemovedLibrarySongs(
-      librarySongsRef.current,
-      cleanup.removedSongIds,
-    );
-
-    cleanup.removedSongIds.forEach((songId) => {
-      importedScoreSongLoaderRef.current.invalidate(songId);
-      clearLocalSongLoading(songId);
-    });
-    localLibrarySongsRef.current = cleanup.localLibrarySongs;
-    librarySongsRef.current = librarySongsRef.current.filter(
-      (librarySong) => !removedSongIds.has(librarySong.id),
-    );
-    migrationFallbackSongsRef.current = cleanup.migrationFallbackSongs;
-    likedSongsRef.current = cleanup.likedSongs;
-    playlistsRef.current = cleanup.playlists;
-    setLocalLibrarySongs(cleanup.localLibrarySongs);
-    setMigrationFallbackSongs(cleanup.migrationFallbackSongs);
-    setLikedSongs(cleanup.likedSongs);
-    setPlaylists(cleanup.playlists);
-
-    if (cleanup.selectedSongId !== selectedSongIdRef.current) {
-      updateSelectedSongId(cleanup.selectedSongId);
-    }
-
-    const removedPlaybackSongId = playbackSongIdRef.current;
-    if (cleanup.playbackSongId !== removedPlaybackSongId) {
-      if (removedPlaybackSongId !== null) {
-        onBeforeMissingPlaybackSongRemoval?.(removedPlaybackSongId);
-      }
-      updatePlaybackSongId(cleanup.playbackSongId);
-    }
-
-    onMissingLocalSongsRemoved?.(removedLibrarySongs);
-
-    setLocateScoreRequest((currentRequest) =>
-      currentRequest !== null && removedSongIds.has(currentRequest.songId)
-        ? null
-        : currentRequest,
-    );
-
-    return cleanup;
-  }
-
   function applyScoreLibrary(library: PersistedAppData["library"]) {
     const nextLocalLibrarySongs = library.librarySongs;
     const nextLibrarySongs = [...builtInLibrarySongs, ...nextLocalLibrarySongs];
@@ -1217,280 +598,6 @@ export function useScoreLibrary({
     updateSelectedSongId(nextSelectedSongId);
     setImportError("");
     setSearchQuery("");
-  }
-
-  function isBuiltInSongLoading(songId: LibrarySongId) {
-    return loadingBuiltInSongIds.has(songId);
-  }
-
-  function isSongLoading(songId: LibrarySongId) {
-    return loadingBuiltInSongIds.has(songId) || loadingLocalSongIds.has(songId);
-  }
-
-  function preloadSong(songIndex: number) {
-    return resolveLibrarySong(songIndex, { shouldLogFailure: false });
-  }
-
-  function preloadBuiltInSong(songIndex: number) {
-    return loadBuiltInSong(songIndex, { shouldLogFailure: false });
-  }
-
-  function resolveSongForPlayback(songIndex: number) {
-    return resolveLibrarySong(songIndex, { shouldLogFailure: true });
-  }
-
-  function resolveSongForWarmPreparation(songIndex: number) {
-    return resolveLibrarySong(songIndex, { shouldLogFailure: false });
-  }
-
-  function resolveLibrarySong(
-    songIndex: number,
-    { shouldLogFailure }: { shouldLogFailure: boolean },
-  ) {
-    const librarySong = librarySongsRef.current[songIndex];
-
-    if (!librarySong) {
-      if (shouldLogFailure) {
-        appendLog(text.logs.noSelectedScore);
-      }
-      return Promise.resolve(null);
-    }
-
-    if (librarySong.source === "built-in") {
-      return loadBuiltInSong(songIndex, { shouldLogFailure });
-    }
-
-    return loadLocalImportedSong(librarySong, { shouldLogFailure });
-  }
-
-  async function loadBuiltInSong(
-    songIndex: number,
-    { shouldLogFailure }: { shouldLogFailure: boolean },
-  ) {
-    const librarySong = librarySongsRef.current[songIndex];
-
-    if (!librarySong) {
-      if (shouldLogFailure) {
-        appendLog(text.logs.noSelectedScore);
-      }
-      return null;
-    }
-
-    if (librarySong.source !== "built-in") {
-      return null;
-    }
-
-    if (librarySong.isBuiltInLoaded) {
-      return librarySong.song;
-    }
-
-    const songId = librarySong.id;
-    const { promise } = builtInSongLoadRef.current.getOrStart(
-      songId,
-      async () => {
-        setBuiltInSongLoading(songId, true);
-
-        try {
-          const loadedSong = await loadBuiltInScoreById(songId);
-
-          if (loadedSong === null) {
-            return null;
-          }
-
-          setBuiltInLibrarySongs((currentBuiltInLibrarySongs) => {
-            const nextBuiltInLibrarySongs = currentBuiltInLibrarySongs.map(
-              (currentSong) =>
-                currentSong.id === songId
-                  ? {
-                      ...currentSong,
-                      isBuiltInLoaded: true,
-                      song: loadedSong,
-                    }
-                  : currentSong,
-            );
-            const nextLibrarySongs = [
-              ...nextBuiltInLibrarySongs,
-              ...localLibrarySongsRef.current,
-            ];
-
-            librarySongsRef.current = nextLibrarySongs;
-            return nextBuiltInLibrarySongs;
-          });
-
-          return loadedSong;
-        } finally {
-          setBuiltInSongLoading(songId, false);
-        }
-      },
-    );
-    const loadedSong = await promise;
-
-    if (loadedSong === null && shouldLogFailure) {
-      appendLog(
-        formatText(text.logs.builtInScoreLoadFailed, {
-          songName: librarySong.song.name,
-        }),
-      );
-    }
-
-    return loadedSong;
-  }
-
-  async function loadLocalImportedSong(
-    librarySong: LocalLibrarySong,
-    { shouldLogFailure }: { shouldLogFailure: boolean },
-  ) {
-    const loadSong = () => loadLocalImportedSongForPlayback({
-      appendLog,
-      formatLoadFailure: (songName, failedSongId, error) =>
-        formatText(text.logs.localScoreLoadFailed, {
-          error: String(error instanceof Error ? error.message : error),
-          songId: failedSongId,
-          songName,
-        }),
-      formatRecoveryWarning: (songName, recoveredSongId, error) =>
-        formatText(text.logs.localScoreRecoveryFallbackUsed, {
-          error: String(error instanceof Error ? error.message : error),
-          songId: recoveredSongId,
-          songName,
-        }),
-      getMigrationFallbackSong: (currentSongId) =>
-        migrationFallbackSongsRef.current[currentSongId] ?? null,
-      isSongStillInLibrary: (currentSongId) =>
-        librarySongsRef.current.some(
-          (currentLibrarySong) =>
-            currentLibrarySong.id === currentSongId &&
-            currentLibrarySong.source === "local-import",
-        ),
-      librarySong,
-      loadSongById: (currentSongId) =>
-        importedScoreSongLoaderRef.current.load(
-          currentSongId,
-          async (loadingSongId) => {
-            const finishLoading = beginLocalSongLoading(loadingSongId);
-
-            try {
-              const loadedSong = await readImportedScoreSong(loadingSongId);
-              const validatedSong = validateLoadedLocalSong(
-                librarySong,
-                loadedSong,
-              );
-
-              setLocalLibrarySongs((currentSongs) => {
-                const nextSongs = enrichLocalSongFormatVersion(
-                  currentSongs,
-                  loadingSongId,
-                  validatedSong,
-                );
-
-                if (nextSongs === currentSongs) {
-                  return currentSongs;
-                }
-
-                localLibrarySongsRef.current = nextSongs;
-                librarySongsRef.current = [
-                  ...librarySongsRef.current.filter(
-                    (currentSong) => currentSong.source === "built-in",
-                  ),
-                  ...nextSongs,
-                ];
-                return nextSongs;
-              });
-
-              return validatedSong;
-            } finally {
-              finishLoading();
-            }
-          },
-        ),
-      onStaleLoad: (staleSongId) => {
-        importedScoreSongLoaderRef.current.invalidate(staleSongId);
-      },
-      shouldLogFailure,
-      showNotice,
-    });
-
-    if (!shouldLogFailure) {
-      return loadSong();
-    }
-
-    return resolveImportedScoreAfterExistenceCheck({
-      fileExists: () => importedScoreFileExists(librarySong.id),
-      load: loadSong,
-      onMissing: () => {
-        const cleanup = removeMissingLocalSongs([librarySong.id]);
-
-        if (!cleanup.removedSongIds.includes(librarySong.id)) {
-          return false;
-        }
-
-        const message = formatText(text.logs.localScoreMissingRemoved, {
-          songName: librarySong.metadata.name,
-        });
-
-        appendLog(message);
-        showNotice?.(message);
-        return true;
-      },
-    });
-  }
-
-  function setBuiltInSongLoading(songId: LibrarySongId, isLoading: boolean) {
-    setLoadingBuiltInSongIds((currentLoadingIds) => {
-      const nextLoadingIds = new Set(currentLoadingIds);
-
-      if (isLoading) {
-        nextLoadingIds.add(songId);
-      } else {
-        nextLoadingIds.delete(songId);
-      }
-
-      return nextLoadingIds;
-    });
-  }
-
-  function beginLocalSongLoading(songId: LibrarySongId) {
-    localSongLoadCountsRef.current.set(
-      songId,
-      (localSongLoadCountsRef.current.get(songId) ?? 0) + 1,
-    );
-    setLocalSongLoading(songId, true);
-
-    return () => {
-      const nextCount = (localSongLoadCountsRef.current.get(songId) ?? 1) - 1;
-
-      if (nextCount <= 0) {
-        localSongLoadCountsRef.current.delete(songId);
-        setLocalSongLoading(songId, false);
-        return;
-      }
-
-      localSongLoadCountsRef.current.set(songId, nextCount);
-    };
-  }
-
-  function clearLocalSongLoading(songId: LibrarySongId) {
-    localSongLoadCountsRef.current.delete(songId);
-    setLocalSongLoading(songId, false);
-  }
-
-  function clearAllLocalSongLoading() {
-    localSongLoadCountsRef.current.clear();
-    setLoadingLocalSongIds(new Set());
-  }
-
-  function setLocalSongLoading(songId: LibrarySongId, isLoading: boolean) {
-    setLoadingLocalSongIds((currentLoadingIds) => {
-      const nextLoadingIds = new Set(currentLoadingIds);
-
-      if (isLoading) {
-        nextLoadingIds.add(songId);
-      } else {
-        nextLoadingIds.delete(songId);
-      }
-
-      return nextLoadingIds;
-    });
   }
 
   return {
@@ -1562,30 +669,4 @@ export function useScoreLibrary({
     setPlaybackSongId: updatePlaybackSongId,
     setPlaybackSongIndex,
   };
-}
-
-function getConversionFailureMessage(error: unknown, text: UiText) {
-  if (error instanceof V1ToV2ConversionError) {
-    if (error.code === "already-v2") {
-      return text.logs.scoreUpgradeAlreadyV2;
-    }
-
-    if (error.code === "empty-score" || error.code === "invalid-note-time") {
-      return text.logs.scoreUpgradeEmptyScore;
-    }
-
-    if (error.code === "empty-name") {
-      return text.library.upgradeToV2.validation.emptyName;
-    }
-
-    return text.logs.scoreUpgradeInvalidOptions;
-  }
-
-  return formatText(text.logs.scoreUpgradeFailed, {
-    error: formatUpgradeError(error),
-  });
-}
-
-function formatUpgradeError(error: unknown) {
-  return String(error instanceof Error ? error.message : error ?? "unknown");
 }
