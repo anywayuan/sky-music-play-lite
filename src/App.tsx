@@ -2,13 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { CircleAlert, FileUp } from "lucide-react";
 import {
   useEffect,
   useRef,
   useState,
-  type DragEvent as ReactDragEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import {
@@ -17,27 +14,27 @@ import {
   type AppSection,
 } from "./components/AppShell";
 import { AppNoticeToast } from "./components/AppNoticeToast";
+import { AppExitConfirmDialog } from "./components/app/AppExitConfirmDialog";
+import { LibrarySection } from "./components/app/LibrarySection";
+import { LogsSection } from "./components/app/LogsSection";
+import { PlaybackSection } from "./components/app/PlaybackSection";
+import { RecordingSection } from "./components/app/RecordingSection";
+import { ScoreDropOverlay } from "./components/app/ScoreDropOverlay";
+import { SettingsSection } from "./components/app/SettingsSection";
 import { BottomPlayer } from "./components/BottomPlayer";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CustomInstrumentDialog } from "./components/CustomInstrumentDialog";
 import { customInstrumentText } from "./i18n/customInstrumentText";
 import { CreatePlaylistDialog } from "./components/CreatePlaylistDialog";
 import { useMultiSelect } from "./hooks/useMultiSelect";
-import {
-  getV1ToV2UpgradePreferenceReadiness,
-  LibraryPanel,
-} from "./components/LibraryPanel";
-import { PlaybackLog } from "./components/LogPanel";
 import { RenamePlaylistDialog } from "./components/RenamePlaylistDialog";
-import { ScoreRecordingPage } from "./components/ScoreRecordingPage";
-import { PlaybackScorePreview } from "./components/score-visualization/PlaybackScorePreview";
 import { PlayerScoreVisualizer } from "./components/score-visualization/PlayerScoreVisualizer";
-import { SettingsPlaceholder } from "./components/SettingsPanel";
 import { UpdateDialog } from "./components/UpdateDialog";
 import { USER_MANUAL_URL } from "./config/update";
 import { useAccentColor } from "./hooks/useAccentColor";
 import { useUiScale } from "./hooks/useUiScale";
 import { useAppFileLogger } from "./hooks/useAppFileLogger";
+import { useAppExitFlow } from "./hooks/useAppExitFlow";
 import { useAppPersistence } from "./hooks/useAppPersistence";
 import { useAlwaysOnTop } from "./hooks/useAlwaysOnTop";
 import { useExperimentalInput } from "./hooks/useExperimentalInput";
@@ -49,6 +46,7 @@ import { usePlaybackOrder } from "./hooks/usePlaybackOrder";
 import { usePlaybackOutput } from "./hooks/usePlaybackOutput";
 import { usePlaybackQueue } from "./hooks/usePlaybackQueue";
 import { usePlaybackShortcuts } from "./hooks/usePlaybackShortcuts";
+import { useScoreFileDrop } from "./hooks/useScoreFileDrop";
 import { usePlayerScoreVisualization } from "./hooks/usePlayerScoreVisualization";
 import { usePreviewPlayback } from "./hooks/usePreviewPlayback";
 import { useScoreLibrary } from "./hooks/useScoreLibrary";
@@ -61,17 +59,7 @@ import {
   uiText,
   type LanguageCode,
 } from "./i18n/uiText";
-import {
-  dismissExitConfirmationDialog,
-  getExitCloseRequestDecision,
-  openExitConfirmationDialog,
-  runConfirmBeforeExitPreferenceChange,
-  runExitConfirmationAction,
-  runForceCloseAction,
-} from "./lib/exitConfirmationFlow";
-import { formatText } from "./lib/formatText";
 import { shouldBlockLocalSongDeletion } from "./lib/libraryDeletionBlocking";
-import { getLocalLibraryMoveTarget } from "./lib/libraryGroups";
 import { getLibrarySongName } from "./lib/libraryCollections";
 import {
   synchronizeRemovedLibrarySongsWithPlayback,
@@ -79,7 +67,6 @@ import {
 } from "./lib/missingScorePlaybackSync";
 import { shouldStopPlaybackForRemovedSong } from "./lib/missingScorePlaybackActivity";
 import { runScoreUpgradePlaybackStartGuard } from "./lib/scoreUpgradePlaybackGuard";
-import { forceCloseApp } from "./lib/tauriApi";
 import type { LibrarySongId } from "./types/library";
 import "../font/iconfont.css";
 import "./App.css";
@@ -92,25 +79,11 @@ function preventMiddleMouseAutoscroll(event: ReactMouseEvent<HTMLElement>) {
 
 function App() {
   const stopPreviewRef = useRef<() => void>(() => {});
-  const isClosingAfterConfirmRef = useRef(false);
-  const closeConfirmationGuardRef = useRef({ current: false });
-  const isCloseConfirmOpenRef = useRef(false);
   const confirmBeforeExitRef = useRef(true);
-  const confirmBeforeExitSettingGuardRef = useRef({ current: false });
-  const isConfirmBeforeExitSavingRef = useRef(false);
-  const closeRequestedUnlistenRef = useRef<(() => void) | null>(null);
   const fileLogContextRef = useRef<Record<string, unknown>>({});
-  const dragDepthRef = useRef(0);
   const [language, setLanguage] = useState<LanguageCode>(defaultLanguage);
   const [activeSection, setActiveSection] = useState<AppSection>("Library");
   const [confirmBeforeExit, setConfirmBeforeExit] = useState(true);
-  const [isConfirmBeforeExitSaving, setIsConfirmBeforeExitSaving] =
-    useState(false);
-  const [closeConfirmDialog, setCloseConfirmDialog] = useState(
-    dismissExitConfirmationDialog,
-  );
-  const [isCloseConfirmSaving, setIsCloseConfirmSaving] = useState(false);
-  const [isDraggingScoreFiles, setIsDraggingScoreFiles] = useState(false);
   const [appNotice, setAppNotice] = useState<{
     id: number;
     message: string;
@@ -163,12 +136,8 @@ function App() {
     showNotice: showAppNotice,
     text,
   });
-  const {
-    applyKeyMapping,
-    handleStartKeyMappingListen,
-    keyMapping,
-    listeningSkyKey,
-  } = useKeyMapping();
+  const keyMappingController = useKeyMapping();
+  const { applyKeyMapping, keyMapping } = keyMappingController;
   const v1ToV2UpgradePreferences =
     useV1ToV2UpgradePreferences();
   const scoreLibrary = useScoreLibrary({
@@ -440,61 +409,28 @@ function App() {
     showNotice: showAppNotice,
     text: text.logs,
   });
+  const appExitFlow = useAppExitFlow({
+    appendDetailedLogRef,
+    appendLog,
+    confirmBeforeExitRef,
+    fileLogContextRef,
+    onConfirmBeforeExitChange: handleConfirmBeforeExitChange,
+    persistConfirmBeforeExit: appPersistence.saveConfirmBeforeExitPreference,
+    showAppNotice,
+    text,
+  });
+  const scoreFileDrop = useScoreFileDrop({
+    isImportDisabled: isAnyPlaybackActive,
+    isSuppressed: showCustomInstruments,
+    onFiles: (files) => {
+      if (!isAnyPlaybackActive) {
+        setActiveSection("Library");
+        scoreLibrary.handleLibraryCategoryChange("local-imports");
+      }
 
-  useEffect(() => {
-    let isMounted = true;
-
-    void getCurrentWindow()
-      .onCloseRequested((event) => {
-        const closeRequestDecision = getExitCloseRequestDecision({
-          confirmBeforeExit: confirmBeforeExitRef.current,
-          isDialogOpen: isCloseConfirmOpenRef.current,
-          isExitInProgress: isClosingAfterConfirmRef.current,
-          isPreferenceSaveInProgress:
-            isConfirmBeforeExitSavingRef.current,
-        });
-
-        event.preventDefault();
-
-        if (closeRequestDecision === "ignore") {
-          return;
-        }
-
-        if (closeRequestDecision === "force-close") {
-          void requestAppShutdown().catch(() => {});
-          return;
-        }
-
-        openCloseConfirmationDialog();
-        appendDetailedLogRef.current({
-          details: fileLogContextRef.current,
-          message: "Native close requested; confirmation dialog opened",
-          source: "window",
-        });
-      })
-      .then((unlistenCloseRequested) => {
-        if (!isMounted) {
-          unlistenCloseRequested();
-          return;
-        }
-
-        closeRequestedUnlistenRef.current = unlistenCloseRequested;
-      })
-      .catch((error) => {
-        appendDetailedLogRef.current({
-          details: { error: String(error instanceof Error ? error.message : error) },
-          level: "warn",
-          message: "Failed to register close confirmation handler",
-          source: "window",
-        });
-      });
-
-    return () => {
-      isMounted = false;
-      closeRequestedUnlistenRef.current?.();
-      closeRequestedUnlistenRef.current = null;
-    };
-  }, []);
+      handleImportScoreFiles(files);
+    },
+  });
 
   useEffect(() => {
     stopPreviewRef.current = playbackCoordinator.handleStopPlayback;
@@ -600,294 +536,36 @@ function App() {
     void scoreLibrary.handleImportScoreFiles(files);
   }
 
-  function handleAppDragEnter(event: ReactDragEvent<HTMLElement>) {
-    if (!hasDraggedFiles(event)) {
-      return;
-    }
-
-    event.preventDefault();
-    if (showCustomInstruments) return;
-    dragDepthRef.current += 1;
-    setIsDraggingScoreFiles(true);
-  }
-
-  function handleAppDragOver(event: ReactDragEvent<HTMLElement>) {
-    if (!hasDraggedFiles(event)) {
-      return;
-    }
-
-    event.preventDefault();
-    event.dataTransfer.dropEffect = showCustomInstruments || isAnyPlaybackActive ? "none" : "copy";
-  }
-
-  function handleAppDragLeave(event: ReactDragEvent<HTMLElement>) {
-    if (showCustomInstruments || !hasDraggedFiles(event)) {
-      return;
-    }
-
-    event.preventDefault();
-    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
-
-    if (dragDepthRef.current === 0) {
-      setIsDraggingScoreFiles(false);
-    }
-  }
-
-  function handleAppDrop(event: ReactDragEvent<HTMLElement>) {
-    if (!hasDraggedFiles(event)) {
-      return;
-    }
-
-    event.preventDefault();
-    dragDepthRef.current = 0;
-    setIsDraggingScoreFiles(false);
-
-    if (showCustomInstruments) return;
-
-    const files = Array.from(event.dataTransfer.files);
-
-    if (files.length === 0) {
-      return;
-    }
-
-    if (!isAnyPlaybackActive) {
-      setActiveSection("Library");
-      scoreLibrary.handleLibraryCategoryChange("local-imports");
-    }
-
-    handleImportScoreFiles(files);
-  }
-
-  async function handleConfirmAppClose() {
-    const result = await runExitConfirmationAction(
-      closeConfirmationGuardRef.current,
-      setIsCloseConfirmSaving,
-      {
-        doNotAskAgain: closeConfirmDialog.doNotAskAgain,
-        exit: closeAppAfterConfirmation,
-        persistConfirmBeforeExit: async (nextConfirmBeforeExit) => {
-          await appPersistence.saveConfirmBeforeExitPreference(
-            nextConfirmBeforeExit,
-          );
-          handleConfirmBeforeExitChange(nextConfirmBeforeExit);
-        },
-      },
-    );
-
-    if (result.status === "preference-save-failed") {
-      reportConfirmBeforeExitSaveFailure(result.error);
-      return;
-    }
-
-    if (result.status === "exit-failed") {
-      openCloseConfirmationDialog();
-    }
-  }
-
-  async function closeAppAfterConfirmation() {
-    dismissCloseConfirmationDialog();
-    appFileLogger.appendDetailedLog({
-      details: fileLogContextRef.current,
-      message: "Close confirmed",
-      source: "window",
-    });
-
-    await requestAppShutdown();
-  }
-
-  async function requestAppShutdown() {
-    const result = await runForceCloseAction(
-      isClosingAfterConfirmRef,
-      forceCloseApp,
-    );
-
-    if (result.status === "failure") {
-      reportAppShutdownFailure(result.error);
-      throw result.error;
-    }
-  }
-
   function handleConfirmBeforeExitChange(nextConfirmBeforeExit: boolean) {
     confirmBeforeExitRef.current = nextConfirmBeforeExit;
     setConfirmBeforeExit(nextConfirmBeforeExit);
   }
 
-  async function handleConfirmBeforeExitSettingChange(
-    nextConfirmBeforeExit: boolean,
-  ) {
-    const result = await runConfirmBeforeExitPreferenceChange(
-      confirmBeforeExitSettingGuardRef.current,
-      setConfirmBeforeExitSavingState,
-      {
-        applyConfirmBeforeExit: handleConfirmBeforeExitChange,
-        nextConfirmBeforeExit,
-        persistConfirmBeforeExit:
-          appPersistence.saveConfirmBeforeExitPreference,
-      },
-    );
-
-    if (result.status === "preference-save-failed") {
-      reportConfirmBeforeExitSaveFailure(result.error);
-    }
-  }
-
-  function setConfirmBeforeExitSavingState(isSaving: boolean) {
-    isConfirmBeforeExitSavingRef.current = isSaving;
-    setIsConfirmBeforeExitSaving(isSaving);
-  }
-
-  function reportConfirmBeforeExitSaveFailure(error: unknown) {
-    const errorMessage = String(
-      error instanceof Error ? error.message : error,
-    );
-    const message = formatText(text.logs.appDataSaveFailed, {
-      error: errorMessage,
-    });
-
-    appendLog(message);
-    showAppNotice(message);
-    appFileLogger.appendDetailedLog({
-      details: { error: errorMessage },
-      level: "error",
-      message: "Failed to save exit confirmation preference",
-      source: "window",
-    });
-  }
-
-  function reportAppShutdownFailure(error: unknown) {
-    const errorMessage = String(
-      error instanceof Error ? error.message : error,
-    );
-    const message = text.closeConfirm.closeFailed;
-
-    appendLog(message);
-    showAppNotice(message);
-    appFileLogger.appendDetailedLog({
-      details: { error: errorMessage },
-      level: "error",
-      message: "Force-close command failed",
-      source: "window",
-    });
-  }
-
-  function openCloseConfirmationDialog() {
-    isCloseConfirmOpenRef.current = true;
-    setCloseConfirmDialog(openExitConfirmationDialog());
-  }
-
-  function dismissCloseConfirmationDialog() {
-    isCloseConfirmOpenRef.current = false;
-    setCloseConfirmDialog(dismissExitConfirmationDialog());
-  }
-
   function renderActiveSection() {
     if (activeSection === "Library") {
       return (
-        <LibraryPanel
-          builtInPagination={scoreLibrary.builtInPagination}
-          playbackSongId={
-            playbackOutput.mode === "preview"
-              ? previewPlayback.getActivePreviewPlaybackSongId()
-              : experimentalInput.getActiveManualPlaybackSongId() ??
-                (playbackOutput.mode === "experimental-foreground"
-                  ? experimentalInput.getActiveForegroundPlaybackSongId()
-                  : experimentalInput.getActiveTargetWindowPlaybackSongId())
-          }
-          playbackState={playbackOutput.playbackState}
-          manualState={
-            playbackOutput.isRealInputOutput &&
-            experimentalInput.getActiveManualPlaybackSongId() !== null
-              ? playbackOutput.manualState
-              : "idle"
-          }
-          importError={scoreLibrary.importError}
-          importDisabled={isAnyPlaybackActive}
-          isV1ToV2UpgradePreferenceReady={
-            getV1ToV2UpgradePreferenceReadiness(
-              appPersistence.hasLoadedAppData,
-            )
-          }
-          isQueueOpen={queueOpen}
-          hasSearchQuery={scoreLibrary.hasSearchQuery}
-          items={scoreLibrary.pagedVisibleLibraryItems}
-          sorting={scoreLibrary.sortingControls}
-          locateScoreRequest={scoreLibrary.locateScoreRequest}
+        <LibrarySection
           multiSelect={multiSelect}
-          onAddSongToPlaylist={scoreLibrary.handleAddSongToPlaylist}
-          onAddToQueue={handleAddSongToQueue}
-          onCreatePlaylistWithSong={scoreLibrary.handleCreatePlaylistWithSong}
-          onCreatePlaylistWithSongs={scoreLibrary.handleCreatePlaylistWithSongs}
-          onCreatePlaylistRequest={() => setIsCreatingPlaylistFromSidebar(true)}
-          onDeleteLocalSong={libraryDialogs.requestDeleteLocalSong}
-          onExportLocalSong={(songId) => {
-            void scoreLibrary.handleExportLocalSong(songId);
-          }}
-          hasSelectionToMoveToImports={multiSelect.count > 0 && scoreLibrary.localLibrarySongs.some(
-            song => multiSelect.selected.has(song.id) && getLocalLibraryMoveTarget(song) === "imported",
-          )}
-          convertibleSelectionCount={multiSelect.count === 0 ? 0 : scoreLibrary.localLibrarySongs.filter(
-            song => multiSelect.selected.has(song.id) && getLocalLibraryMoveTarget(song) === "converted",
-          ).length}
-          onMoveLocalSong={scoreLibrary.handleMoveLocalSong}
-          onMoveSelectedSongs={(group) =>
-            scoreLibrary.handleMoveLocalSongs(
-              [...multiSelect.selected],
-              group,
-            )
-          }
-          onDeletePlaylist={libraryDialogs.requestDeletePlaylist}
-          onImportFiles={handleImportScoreFiles}
-          onLocateSelectedSong={scoreLibrary.handleLocateSelectedSong}
-          onPaginationNotice={showAppNotice}
-          onPrepareSong={warmPlaybackPlan}
-          onPlayAll={playbackCoordinator.handlePlayAllPlaylist}
-          onPlaySong={playbackCoordinator.handlePlayLibraryItem}
+          libraryDialogs={libraryDialogs}
+          playbackCoordinator={playbackCoordinator}
+          playbackOutput={playbackOutput}
+          previewPlayback={previewPlayback}
+          scoreLibrary={scoreLibrary}
+          scoreUpgradeGuard={scoreUpgradeGuard}
+          experimentalInput={experimentalInput}
+          v1ToV2UpgradePreferences={v1ToV2UpgradePreferences}
+          isAppDataLoaded={appPersistence.hasLoadedAppData}
+          isAnyPlaybackActive={isAnyPlaybackActive}
+          isLocalSongDeleteBlocked={isLocalSongDeleteBlocked}
+          isQueueOpen={queueOpen}
+          onAddSongToQueue={handleAddSongToQueue}
           onPlaySongNext={handlePlaySongNext}
-          onRemoveFromLiked={playbackCoordinator.handleRemoveFromLiked}
-          likedSongs={scoreLibrary.likedSongs}
-          onAddSongsToLiked={scoreLibrary.handleAddSongsToLiked}
-          onRemoveSongsFromLiked={playbackCoordinator.handleRemoveSongsFromLiked}
-          onRemoveSongFromPlaylist={
-            playbackCoordinator.handleRemoveSongFromPlaylist
-          }
-          onDeleteLocalSongs={
-            isLocalSongDeleteBlocked ? undefined : playbackCoordinator.handleDeleteLocalSongs
-          }
-          onAddSongsToPlaylist={scoreLibrary.handleAddSongsToPlaylist}
-          onRemoveSongsFromPlaylist={playbackCoordinator.handleRemoveSongsFromPlaylist}
-          onResolveUpgradeSource={scoreLibrary.preloadSong}
-          onUpgradeSourceLoadFailed={(item) =>
-            scoreLibrary.reportUpgradeSourceLoadFailure(
-              item.librarySong.id,
-            )
-          }
-          onRenamePlaylist={libraryDialogs.requestRenamePlaylist}
-          onSearchQueryChange={scoreLibrary.setSearchQuery}
+          onImportFiles={handleImportScoreFiles}
+          onPrepareSong={warmPlaybackPlan}
+          onCreatePlaylistRequest={() => setIsCreatingPlaylistFromSidebar(true)}
           onSearchToolbarVisibilityChange={setIsLibrarySearchToolbarVisible}
           onSelectSong={handleLibrarySongSelection}
-          onToggleLiked={playbackCoordinator.handleToggleLikedSong}
-          onUpgradeBlocked={scoreUpgradeGuard.reportBlocked}
-          onUpgradeSongToV2={(songId, sourceSong, options) =>
-            scoreLibrary.handleUpgradeSongToV2(songId, options, {
-              getBlockedMessage: scoreUpgradeGuard.getBlockedMessage,
-              resolvedSourceSong: sourceSong,
-            })
-          }
-          onV1ToV2UpgradePreferencesChange={
-            v1ToV2UpgradePreferences.updatePreferences
-          }
-          playlists={scoreLibrary.playlists}
-          searchQuery={scoreLibrary.searchQuery}
-          selectedCategory={scoreLibrary.selectedLibraryCategory}
-          selectedPlaylist={scoreLibrary.selectedPlaylist}
-          selectedPlaylistId={scoreLibrary.selectedPlaylistId}
-          selectedSongIndex={scoreLibrary.selectedSongIndex}
-          upgradeBlocked={scoreUpgradeGuard.isBlocked}
-          v1ToV2UpgradePreferences={
-            v1ToV2UpgradePreferences.preferences
-          }
-          isBuiltInSongLoading={scoreLibrary.isBuiltInSongLoading}
-          isLocalSongExporting={scoreLibrary.isLocalSongExporting}
+          onNotice={showAppNotice}
           text={text.library}
         />
       );
@@ -895,21 +573,8 @@ function App() {
 
     if (activeSection === "Recording") {
       return (
-        <ScoreRecordingPage
-          completedName={scoreRecording.completedName}
-          completedNoteCount={
-            scoreRecording.completedSession?.notes.length ?? null
-          }
-          completedSession={scoreRecording.completedSession}
-          isSaving={scoreRecording.isSaving}
-          lifecycle={scoreRecording.lifecycle}
-          liveSession={scoreRecording.liveSession}
-          onCancel={() => void scoreRecording.handleCancel()}
-          onCompletedNameChange={scoreRecording.handleCompletedNameChange}
-          onSave={() => void scoreRecording.handleSave()}
-          onStart={() => void scoreRecording.handleStart()}
-          onStop={() => void scoreRecording.handleStop()}
-          recordedNoteCount={scoreRecording.recordedNoteCount}
+        <RecordingSection
+          scoreRecording={scoreRecording}
           text={text.scoreRecording}
         />
       );
@@ -917,98 +582,35 @@ function App() {
 
     if (activeSection === "Playback") {
       return (
-        <div className="playback-workspace-content">
-          <PlaybackScorePreview
-            followsProgress={playbackOutput.visualizationFollowsProgress}
-            hasLoadFailed={playerScoreVisualization.hasLoadFailed}
-            isLoading={playerScoreVisualization.isLoading}
-            noteIntervalDelayMs={playbackOutput.noteIntervalDelayMs}
-            playbackSpeed={playbackOutput.playbackSpeed}
-            progress={playbackOutput.progress}
-            showsActiveKeys={playbackOutput.visualizationShowsActiveKeys}
-            song={playerScoreVisualization.resolvedSong}
-            text={text.playbackScorePreview}
-            timingMode={playbackOutput.visualizationTimingMode}
-          />
-        </div>
+        <PlaybackSection
+          playbackOutput={playbackOutput}
+          playerScoreVisualization={playerScoreVisualization}
+          text={text.playbackScorePreview}
+        />
       );
     }
 
     if (activeSection === "Logs") {
-      return <PlaybackLog entries={logEntries} text={text.logs} />;
+      return <LogsSection entries={logEntries} text={text.logs} />;
     }
 
     if (activeSection === "Settings") {
       return (
-        <SettingsPlaceholder
-          accentColor={accentColor.accentColor}
+        <SettingsSection
+          accentColor={accentColor}
+          appFileLogger={appFileLogger}
           confirmBeforeExit={confirmBeforeExit}
-          isConfirmBeforeExitSaving={isConfirmBeforeExitSaving}
-          experimentalInput={{
-            candidateWindows: experimentalInput.candidateWindows,
-            experimentalInputEnabled:
-              experimentalInput.experimentalInputEnabled,
-            experimentalPlaybackProgress:
-              experimentalInput.experimentalPlaybackProgress,
-            isDetectingSkyWindow: experimentalInput.isDetectingSkyWindow,
-            isExperimentalPlaybackRunning:
-              experimentalInput.isExperimentalPlaybackRunning,
-            isTargetWindowSelectionLocked:
-              experimentalInput.isTargetWindowSelectionLocked,
-            isRefreshingWindows: experimentalInput.isRefreshingWindows,
-            lastError: experimentalInput.lastError,
-            skyMonitorStatus: experimentalInput.skyMonitorStatus,
-            onDetectSkyWindow: experimentalInput.handleDetectSkyWindow,
-            onExperimentalInputEnabledChange:
-              experimentalInput.setExperimentalInputEnabled,
-            onExperimentalInputModeChange:
-              experimentalInput.handleExperimentalInputModeChange,
-            onRefreshWindows: experimentalInput.handleRefreshWindows,
-            onSelectedWindowChange: experimentalInput.setSelectedWindowHwnd,
-            onTargetWindowCompatibilityProfileChange:
-              experimentalInput.setTargetWindowCompatibilityProfile,
-            selectedWindowHwnd: experimentalInput.selectedWindowHwnd,
-            selectedWindowSnapshot: experimentalInput.selectedWindowSnapshot,
-            targetWindowCompatibilityProfile:
-              experimentalInput.targetWindowCompatibilityProfile,
-            experimentalInputMode: experimentalInput.experimentalInputMode,
-            foregroundCountdown: experimentalInput.foregroundCountdown,
-            foregroundPlaybackState: experimentalInput.foregroundPlaybackState,
-          }}
-          keyMapping={keyMapping}
+          experimentalInput={experimentalInput}
+          isConfirmBeforeExitSaving={appExitFlow.isConfirmBeforeExitSaving}
+          keyMappingController={keyMappingController}
           language={language}
-          listeningSkyKey={listeningSkyKey}
-          listeningShortcutAction={
-            playbackShortcutsController.recordingAction
+          onConfirmBeforeExitChange={
+            appExitFlow.handleConfirmBeforeExitSettingChange
           }
-          onKeyMappingListenStart={handleStartKeyMappingListen}
-          onConfirmBeforeExitChange={handleConfirmBeforeExitSettingChange}
-          onAccentColorChange={accentColor.setAccentColor}
-          onAccentColorReset={accentColor.resetAccentColor}
-          onUiScaleChange={uiScale.setUiScale}
-          uiScale={uiScale.uiScale}
           onLanguageChange={setLanguage}
-          appRuntimeInfo={appFileLogger.runtimeInfo}
-          onOpenLogDirectory={appFileLogger.openLogDirectory}
-          onPlaybackShortcutsChange={(nextShortcuts) => {
-            playbackShortcutsController.setPlaybackShortcuts(nextShortcuts);
-          }}
-          onShortcutNoticeClear={playbackShortcutsController.clearShortcutNotice}
-          onShortcutRecordingEnd={
-            playbackShortcutsController.endShortcutRecording
-          }
-          onShortcutRecordingUnchanged={
-            playbackShortcutsController.completeShortcutRecordingAsUnchanged
-          }
-          onShortcutRecordingStart={
-            playbackShortcutsController.beginShortcutRecording
-          }
-          pendingShortcutRecordingAction={
-            playbackShortcutsController.pendingRecordingAction
-          }
-          playbackShortcuts={playbackShortcutsController.playbackShortcuts}
-          shortcutNotice={playbackShortcutsController.shortcutNotice}
+          playbackShortcutsController={playbackShortcutsController}
           text={text.settings}
+          uiScale={uiScale}
         />
       );
     }
@@ -1019,10 +621,10 @@ function App() {
   return (
     <main
       className="app-shell"
-      onDragEnter={handleAppDragEnter}
-      onDragLeave={handleAppDragLeave}
-      onDragOver={handleAppDragOver}
-      onDrop={handleAppDrop}
+      onDragEnter={scoreFileDrop.handleDragEnter}
+      onDragLeave={scoreFileDrop.handleDragLeave}
+      onDragOver={scoreFileDrop.handleDragOver}
+      onDrop={scoreFileDrop.handleDrop}
       onAuxClickCapture={preventMiddleMouseAutoscroll}
       onMouseDownCapture={preventMiddleMouseAutoscroll}
     >
@@ -1088,25 +690,11 @@ function App() {
 
 
 
-      {isDraggingScoreFiles ? (
-        <div
-          className={`app-drag-import-overlay${
-            isAnyPlaybackActive ? " is-disabled" : ""
-          }`}
-          aria-hidden="true"
-        >
-          <div className="app-drag-import-card">
-            <span className="app-drag-import-icon" aria-hidden="true">
-              {isAnyPlaybackActive ? <CircleAlert /> : <FileUp />}
-            </span>
-            <strong>{text.dragImport.title}</strong>
-            <span>
-              {isAnyPlaybackActive
-                ? text.dragImport.disabledDescription
-                : text.dragImport.description}
-            </span>
-          </div>
-        </div>
+      {scoreFileDrop.isDragging ? (
+        <ScoreDropOverlay
+          isImportDisabled={isAnyPlaybackActive}
+          text={text.dragImport}
+        />
       ) : null}
 
       <ConfirmDialog
@@ -1122,36 +710,17 @@ function App() {
         onOpenChange={libraryDialogs.handleDeleteDialogOpenChange}
       />
 
-      <ConfirmDialog
-        cancelLabel={text.closeConfirm.cancel}
-        confirmLabel={text.closeConfirm.confirm}
-        description={text.closeConfirm.description}
-        isConfirming={isCloseConfirmSaving}
-        open={closeConfirmDialog.isOpen}
-        title={text.closeConfirm.title}
-        onCancel={dismissCloseConfirmationDialog}
-        onConfirm={handleConfirmAppClose}
-        onOpenChange={(open) => {
-          if (!open) {
-            dismissCloseConfirmationDialog();
-          }
-        }}
-      >
-        <label className="confirm-dialog-option">
-          <input
-            checked={closeConfirmDialog.doNotAskAgain}
-            disabled={isCloseConfirmSaving}
-            type="checkbox"
-            onChange={(event) => {
-              setCloseConfirmDialog((currentDialog) => ({
-                ...currentDialog,
-                doNotAskAgain: event.target.checked,
-              }));
-            }}
-          />
-          <span>{text.closeConfirm.doNotAskAgain}</span>
-        </label>
-      </ConfirmDialog>
+      <AppExitConfirmDialog
+        dialog={appExitFlow.closeConfirmDialog}
+        isConfirming={appExitFlow.isCloseConfirmSaving}
+        onCancel={appExitFlow.dismissCloseConfirmationDialog}
+        onConfirm={appExitFlow.handleConfirmAppClose}
+        onDoNotAskAgainChange={
+          appExitFlow.handleCloseConfirmDoNotAskAgainChange
+        }
+        onOpenChange={appExitFlow.handleCloseConfirmDialogOpenChange}
+        text={text.closeConfirm}
+      />
 
       {libraryDialogs.pendingRenamePlaylist ? (
         <RenamePlaylistDialog
@@ -1208,8 +777,7 @@ function App() {
           items: previewPlayback.customInstruments?.filter(item => !item.disabled) ?? [],
           text: customInstrumentText[language],
           onManage: () => {
-            dragDepthRef.current = 0;
-            setIsDraggingScoreFiles(false);
+            scoreFileDrop.resetDragState();
             setShowCustomInstruments(true);
           },
         }}
@@ -1287,10 +855,6 @@ function App() {
       ) : null}
     </main>
   );
-}
-
-function hasDraggedFiles(event: ReactDragEvent<HTMLElement>) {
-  return Array.from(event.dataTransfer.types).includes("Files");
 }
 
 export default App;

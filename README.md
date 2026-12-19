@@ -157,6 +157,8 @@ cd ..
 npm run tauri build
 ```
 
+代码分层、目录职责和二次开发落点见 [架构说明](./docs/architecture.md)。
+
 ## 丨问题反馈
 
 如果遇到 Bug、兼容性问题或其他异常，请通过 [GitHub Issues](https://github.com/Whitewind0987/sky-music-play-lite/issues) 提交反馈。
