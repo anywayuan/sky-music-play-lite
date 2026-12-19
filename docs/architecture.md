@@ -78,7 +78,7 @@ src/lib/tauriApi.ts                 唯一的前端 Tauri 命令封装入口
 - Windows 输入：`src-tauri/src/experimental_input/`
 - 曲谱导入和格式：`scoreFileImport`、`scoreParser`、`sheetDecrypt`、`v1ToV2Conversion`
 - 曲库状态：`useScoreLibrary`、`appData`、`importedScoreRecovery`
-- 本地文件安全写入：`app_data.rs`、`imported_scores.rs`、`window_state.rs`
+- 本地文件安全写入：`app_data.rs`、`imported_scores/`、`window_state.rs`
 - 任何会改变持久化结构或 UI 默认行为的改动
 
 ## 最小验证
@@ -94,17 +94,18 @@ src/lib/tauriApi.ts                 唯一的前端 Tauri 命令封装入口
 
 - `App.tsx` 的关闭确认、拖拽和分页面视图已拆到 `src/components/app/` 与独立 Hook。
 - `LibraryPanel.tsx` 的展示组件已拆到 `src/components/library/`；升级动作等纯逻辑已拆到 `src/lib/libraryUpgradePresentation.ts`。
+- `BottomPlayer.tsx`、`SettingsPanel.tsx`、`AppShell.tsx` 已拆到 `src/components/player/`、`src/components/settings/`、`src/components/shell/`，原路径保留稳定导出入口。
+- `appData.ts` 已拆到 `src/lib/appData/`，原文件保留显式 re-export 公共 API。
+- `useScoreLibrary.ts` 已拆到 `src/hooks/scoreLibrary/`，`useExperimentalInput.ts` 已拆到 `src/hooks/experimentalInput/`，原 Hook 的对外接口不变。
+- Rust 的 `imported_scores.rs` 已拆到 `src-tauri/src/imported_scores/`，`background_playback.rs` 已拆到 `src-tauri/src/experimental_input/background_playback/`。
 
 以下文件仍是后续阶段的候选，不应在一次改动中一起重写：
 
 - `src/components/library/LibrarySongTable.tsx`（表格行与拖选交互仍集中在一个文件）
-- `src/components/BottomPlayer.tsx`
-- `src/components/SettingsPanel.tsx`
-- `src/components/AppShell.tsx`
-- `src/hooks/useScoreLibrary.ts`
-- `src/hooks/useExperimentalInput.ts`
-- `src/lib/appData.ts`
-- `src-tauri/src/imported_scores.rs`
-- `src-tauri/src/experimental_input/background_playback.rs`
+- `src/hooks/useForegroundPlayback.ts`、`usePlaybackCoordinator.ts`、`usePlaybackShortcuts.ts`、`usePreviewPlayback.ts`
+- `src/components/UpgradeScoreToV2Dialog.tsx`
+- `src/hooks/useAppPersistence.ts`、`useScoreRecording.ts`
+- `src/lib/tauriApi.ts`
+- `src-tauri/src/window_state.rs`、`score_recording/windows.rs`、`experimental_input/manual_playback.rs`、`experimental_input/target_window_message.rs`
 
 每个阶段先拆独立职责，再考虑抽子 Hook；涉及真实播放和窗口输入时必须在 Windows 上做回归验证。
