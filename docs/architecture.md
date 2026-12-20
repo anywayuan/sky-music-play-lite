@@ -75,7 +75,9 @@ src/lib/tauriApi.ts                 唯一的前端 Tauri 命令封装入口
 - Tailwind 已接入可见界面：`vite.config.ts` 使用 `@tailwindcss/vite`，`src/App.tsx` 引入 `src/tailwind.css`。当前仍只导入 `theme` 和 `utilities`，不启用 Preflight。
 - `src/tailwind.css` 关闭自动源码扫描，只扫描 `src/` 与 `index.html`；不要把 `public/builtin-scores/` 加入 Tailwind 扫描范围，该目录体积很大，会拖慢首次启动。
 - `App.css` 仍保留未迁移组件的样式。旧样式不在 `@layer` 内，会覆盖分层后的 Tailwind 工具类；迁移某个组件时要同步移除它专属的旧规则，其他组件仍在复用的共享规则先保留。
-- 当前已迁移：`src/components/QueuePanel.tsx`。队列的滚动条样式仍留在 `App.css`；`.queue-panel` 类名也因可视化 Hook 的选择器而保留，迁移时不要移除该语义类名。
+- 全局的 `button { font: inherit }` 基础复位已放入 `@layer base`，这样按钮上的 Tailwind 字体工具类可以覆盖它；不要把它改回未分层的元素选择器。
+- 当前已迁移：`src/components/QueuePanel.tsx`、`src/components/ConfirmDialog.tsx`、`src/components/AppNoticeToast.tsx`。队列的滚动条样式仍留在 `App.css`；`.queue-panel` 类名也因可视化 Hook 的选择器而保留，迁移时不要移除该语义类名。
+- 确认弹窗的 `.confirm-dialog-actions`、`.confirm-dialog-primary`、`.confirm-dialog-secondary` 仍被其他弹窗使用，旧样式暂时保留；`ConfirmDialog` 自身已改用 `.confirm-dialog-footer`、`.confirm-dialog-cancel`、`.confirm-dialog-confirm`。
 - 新组件继续使用 `src/components/ui/`、`cn.ts` 和现有 Radix / lucide 依赖；不要一次迁移整页。
 
 ## 高风险区域
