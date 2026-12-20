@@ -2549,21 +2549,6 @@ body {
   outline: none;
 }
 
-.library-create-playlist-submit {
-  min-height: 36px;
-  border: 1px solid var(--app-primary);
-  border-radius: 6px;
-  color: var(--app-primary-contrast);
-  background: var(--app-primary);
-  cursor: pointer;
-}
-
-.library-create-playlist-submit:hover,
-.library-create-playlist-submit:focus-visible {
-  background: var(--app-primary-hover);
-  outline: none;
-}
-
 .library-empty {
   min-height: 160px;
   display: grid;
