@@ -79,6 +79,8 @@ src/lib/tauriApi.ts                 唯一的前端 Tauri 命令封装入口
 - 当前已迁移：`src/components/QueuePanel.tsx`、`src/components/ConfirmDialog.tsx`、`src/components/AppNoticeToast.tsx`、`src/components/library/AddToPlaylistPopup.tsx`、`src/components/CreatePlaylistDialog.tsx`、`src/components/RenamePlaylistDialog.tsx`。队列的滚动条样式仍留在 `App.css`；`.queue-panel` 类名也因可视化 Hook 的选择器而保留，迁移时不要移除该语义类名。歌单选择弹窗改用了 `.library-add-dialog-header` 等新类名，避免与仍被其他弹窗使用的 `.library-collect-dialog-header` 旧样式冲突；它的 `.library-collect-list` 滚动条样式仍复用旧规则。创建和重命名歌单弹窗使用 `.playlist-editor-*` 新类名；`.library-create-playlist-dialog`、`.library-collect-dialog-header`、`.library-create-playlist-field` 旧规则仍由 `CustomInstrumentDialog` / `UpdateDialog` 使用。
 - 确认弹窗的 `.confirm-dialog-actions`、`.confirm-dialog-primary`、`.confirm-dialog-secondary` 仍被其他弹窗使用，旧样式暂时保留；`ConfirmDialog` 自身已改用 `.confirm-dialog-footer`、`.confirm-dialog-cancel`、`.confirm-dialog-confirm`。
 - 新组件继续使用 `src/components/ui/`、`cn.ts` 和现有 Radix / lucide 依赖；不要一次迁移整页。
+- 视觉方向采用 Apple HIG 启发的克制桌面风格：`App.css` 顶部的 `--app-*` 变量管理窗口底色、表面、文本层级、分隔线、填充、圆角、浮层阴影、焦点环和动效；运行时强调色仍由 `--app-primary` 系列覆盖。
+- 字体使用系统字体栈（SF Pro / Segoe UI Variable，中文回退到苹方或微软雅黑），不要打包 SF Pro 或 SF Symbols。玻璃/半透明材质只用于侧栏、底部播放器等外壳浮层，内容层保持不透明；新增材质时需保留无模糊时的可读性。
 
 ## 高风险区域
 
