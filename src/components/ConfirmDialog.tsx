@@ -5,13 +5,13 @@ import { cn } from "../lib/cn";
 type ConfirmDialogVariant = "danger" | "default";
 
 const dialogButtonClassName =
-  "min-h-[36px] px-[14px] py-0 rounded-[8px] border border-solid cursor-pointer font-extrabold";
+  "min-h-[36px] px-[14px] py-0 rounded-[var(--app-radius-md)] border border-solid cursor-pointer font-extrabold";
 const secondaryButtonClassName =
-  `${dialogButtonClassName} border-[#c7d0dc] bg-white text-[#1f2933] hover:bg-[#eef2f6] focus-visible:bg-[#eef2f6] focus-visible:outline-none`;
+  `${dialogButtonClassName} border-[color:var(--app-control-border)] bg-[color:var(--app-surface)] text-[color:var(--app-label)] hover:bg-[color:var(--app-fill)] focus-visible:bg-[color:var(--app-fill)] focus-visible:outline-none`;
 const primaryButtonDefaultClassName =
   "border-[color:var(--app-primary-hover)] bg-[color:var(--app-primary)] text-[color:var(--app-primary-contrast)] hover:bg-[color:var(--app-primary-hover)] focus-visible:bg-[color:var(--app-primary-hover)] focus-visible:outline-none";
 const primaryButtonDangerClassName =
-  "border-[#b91c1c] bg-[#dc2626] text-[color:var(--app-primary-contrast)] hover:bg-[#b91c1c] focus-visible:bg-[#b91c1c] focus-visible:outline-none";
+  "border-[color:var(--app-danger-hover)] bg-[color:var(--app-danger)] text-[color:var(--app-danger-contrast)] hover:bg-[color:var(--app-danger-hover)] focus-visible:bg-[color:var(--app-danger-hover)] focus-visible:outline-none";
 
 type ConfirmDialogProps = {
   cancelLabel: string;
@@ -61,7 +61,7 @@ export function ConfirmDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="library-dialog-backdrop">
           <Dialog.Content
-            className="confirm-dialog-card w-[min(420px,100%)] grid gap-[12px] p-[18px] border border-solid border-[#d8dee6] rounded-[8px] text-[#1f2933] bg-white shadow-[0_22px_58px_rgba(15,23,42,0.22)]"
+            className="confirm-dialog-card w-[min(420px,100%)] grid gap-[12px] p-[20px] border border-solid border-[color:var(--app-separator)] rounded-[var(--app-radius-xl)] text-[color:var(--app-label)] bg-[color:var(--app-surface)] shadow-[var(--app-shadow-dialog)]"
             aria-describedby={
               description ? "confirm-dialog-description" : undefined
             }
@@ -73,7 +73,7 @@ export function ConfirmDialog({
               {description ? (
                 <Dialog.Description asChild>
                   <p
-                    className="confirm-dialog-description m-0 text-[#52616f] leading-[1.5]"
+                    className="confirm-dialog-description m-0 text-[color:var(--app-label-secondary)] leading-[1.5]"
                     id="confirm-dialog-description"
                   >
                     {description}

@@ -31,7 +31,7 @@ export function AddToPlaylistPopup({
       <Dialog.Portal>
         <Dialog.Overlay className="library-dialog-backdrop">
           <Dialog.Content
-            className="library-collect-dialog w-[min(420px,100%)] grid gap-[12px] p-[18px] border border-solid border-[#d8dee6] rounded-[8px] bg-white shadow-[0_22px_58px_rgba(15,23,42,0.22)]"
+            className="library-collect-dialog w-[min(420px,100%)] grid gap-[12px] p-[20px] border border-solid border-[color:var(--app-separator)] rounded-[var(--app-radius-xl)] bg-[color:var(--app-surface)] shadow-[var(--app-shadow-dialog)]"
             aria-describedby={undefined}
           >
             <div className="library-add-dialog-header flex items-center justify-between gap-[12px]">
@@ -40,7 +40,7 @@ export function AddToPlaylistPopup({
               </Dialog.Title>
               <Dialog.Close asChild>
                 <button
-                  className="library-add-dialog-close min-h-[34px] px-[10px] py-0 border border-solid border-[#c7d0dc] rounded-[6px] text-[#1f2933] bg-white cursor-pointer hover:bg-[#eef2f6] focus-visible:bg-[#eef2f6] focus-visible:outline-none"
+                  className="library-add-dialog-close min-h-[34px] px-[10px] py-0 border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] text-[color:var(--app-label)] bg-[color:var(--app-surface)] cursor-pointer hover:bg-[color:var(--app-fill)] focus-visible:bg-[color:var(--app-fill)] focus-visible:outline-none"
                   type="button"
                   aria-label={text.closeDialog}
                 >
@@ -49,7 +49,7 @@ export function AddToPlaylistPopup({
               </Dialog.Close>
             </div>
             <button
-              className="library-collect-create flex min-h-[34px] items-center gap-[8px] px-[12px] py-0 border border-solid border-[#c7d0dc] rounded-[6px] text-left text-[#1f2933] bg-white cursor-pointer transition-[background-color,border-color,color] duration-[120ms] ease-[ease] hover:bg-[#eef2f6] focus-visible:bg-[#eef2f6] focus-visible:outline-none"
+              className="library-collect-create flex min-h-[34px] items-center gap-[8px] px-[12px] py-0 border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] text-left text-[color:var(--app-label)] bg-[color:var(--app-surface)] cursor-pointer transition-[background-color,border-color,color] duration-[120ms] ease-[ease] hover:bg-[color:var(--app-fill)] focus-visible:bg-[color:var(--app-fill)] focus-visible:outline-none"
               type="button"
               onClick={onCreatePlaylist}
             >
@@ -57,20 +57,20 @@ export function AddToPlaylistPopup({
               {text.createPlaylistAndAdd}
             </button>
             {playlists.length === 0 ? (
-              <p className="library-empty-note text-[#52616f] text-[13px]">
+              <p className="library-empty-note text-[color:var(--app-label-secondary)] text-[13px]">
                 {text.noPlaylists}
               </p>
             ) : (
               <div className="library-collect-list max-h-[min(320px,50vh)] grid gap-[6px] overflow-y-auto pr-[2px]">
                 {playlists.map((playlist) => (
                   <button
-                    className="library-collect-row flex min-h-[34px] items-center justify-between gap-[12px] px-[12px] py-0 border border-solid border-[#c7d0dc] rounded-[6px] text-left text-[#1f2933] bg-white cursor-pointer hover:bg-[#eef2f6] focus-visible:bg-[#eef2f6] focus-visible:outline-none"
+                    className="library-collect-row flex min-h-[34px] items-center justify-between gap-[12px] px-[12px] py-0 border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] text-left text-[color:var(--app-label)] bg-[color:var(--app-surface)] cursor-pointer hover:bg-[color:var(--app-fill)] focus-visible:bg-[color:var(--app-fill)] focus-visible:outline-none"
                     key={playlist.id}
                     type="button"
                     onClick={() => onAdd(playlist.id)}
                   >
                     <span>{playlist.name}</span>
-                    <small className="text-[#52616f]">
+                    <small className="text-[color:var(--app-label-secondary)]">
                       {playlist.songIds.length} {text.playlistSongCount}
                     </small>
                   </button>

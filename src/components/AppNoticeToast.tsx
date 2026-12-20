@@ -18,7 +18,7 @@ export function AppNoticeToast({
       {message ? (
         <Toast.Root
           key={noticeKey}
-          className="app-notice w-full px-[14px] py-[10px] border border-solid border-[#bfdbfe] rounded-[8px] text-[#1e3a8a] bg-[rgba(239,246,255,0.98)] shadow-[0_16px_34px_rgba(15,23,42,0.16)] text-[14px] leading-[1.4]"
+          className="app-notice w-full px-[14px] py-[10px] border border-solid border-[color:var(--app-separator)] rounded-[var(--app-radius-lg)] text-[color:var(--app-label)] bg-[color:var(--app-surface)] shadow-[var(--app-shadow-floating)] text-[14px] leading-[1.4]"
           open={open}
           onOpenChange={onOpenChange}
         >

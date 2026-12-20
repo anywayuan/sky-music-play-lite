@@ -28,7 +28,7 @@ export function CreatePlaylistDialog({
         <Dialog.Overlay className="library-dialog-backdrop">
           <Dialog.Content asChild aria-describedby={undefined}>
             <form
-              className="playlist-editor-dialog w-[min(420px,100%)] grid gap-[12px] p-[18px] border border-solid border-[#d8dee6] rounded-[8px] bg-white shadow-[0_22px_58px_rgba(15,23,42,0.22)]"
+              className="playlist-editor-dialog w-[min(420px,100%)] grid gap-[12px] p-[20px] border border-solid border-[color:var(--app-separator)] rounded-[var(--app-radius-xl)] bg-[color:var(--app-surface)] shadow-[var(--app-shadow-dialog)]"
               onSubmit={(event) => {
                 event.preventDefault();
                 onCreate(playlistName.trim() || text.defaultPlaylistName);
@@ -40,7 +40,7 @@ export function CreatePlaylistDialog({
                 </Dialog.Title>
                 <Dialog.Close asChild>
                   <button
-                    className="playlist-editor-close min-h-[34px] px-[10px] py-0 border border-solid border-[#c7d0dc] rounded-[6px] text-[#1f2933] bg-white cursor-pointer hover:bg-[#eef2f6] focus-visible:bg-[#eef2f6] focus-visible:outline-none"
+                    className="playlist-editor-close min-h-[34px] px-[10px] py-0 border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] text-[color:var(--app-label)] bg-[color:var(--app-surface)] cursor-pointer hover:bg-[color:var(--app-fill)] focus-visible:bg-[color:var(--app-fill)] focus-visible:outline-none"
                     type="button"
                     aria-label={text.closeDialog}
                   >
@@ -48,10 +48,10 @@ export function CreatePlaylistDialog({
                   </button>
                 </Dialog.Close>
               </div>
-              <label className="playlist-editor-field grid gap-[6px] text-[#52616f] text-[13px]">
+              <label className="playlist-editor-field grid gap-[6px] text-[color:var(--app-label-secondary)] text-[13px]">
                 <span>{text.playlistTitlePlaceholder}</span>
                 <input
-                  className="playlist-editor-input min-h-[36px] px-[10px] py-0 border border-solid border-[#c7d0dc] rounded-[6px] text-[#1f2933] bg-white [font:inherit] focus-visible:border-[color:var(--app-primary)] focus-visible:shadow-[0_0_0_3px_rgba(var(--app-primary-rgb),0.14)] focus-visible:outline-none"
+                  className="playlist-editor-input min-h-[36px] px-[10px] py-0 border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] text-[color:var(--app-label)] bg-[color:var(--app-surface)] [font:inherit] focus-visible:border-[color:var(--app-primary)] focus-visible:shadow-[var(--app-focus-ring)] focus-visible:outline-none"
                   type="text"
                   value={playlistName}
                   placeholder={text.defaultPlaylistName}
@@ -60,7 +60,7 @@ export function CreatePlaylistDialog({
                 />
               </label>
               <button
-                className="playlist-editor-submit min-h-[36px] border border-solid border-[color:var(--app-primary)] rounded-[6px] text-[color:var(--app-primary-contrast)] bg-[color:var(--app-primary)] cursor-pointer hover:bg-[color:var(--app-primary-hover)] focus-visible:bg-[color:var(--app-primary-hover)] focus-visible:outline-none"
+                className="playlist-editor-submit min-h-[36px] border border-solid border-[color:var(--app-primary)] rounded-[var(--app-radius-sm)] text-[color:var(--app-primary-contrast)] bg-[color:var(--app-primary)] cursor-pointer hover:bg-[color:var(--app-primary-hover)] focus-visible:bg-[color:var(--app-primary-hover)] focus-visible:outline-none"
                 type="submit"
               >
                 {text.createPlaylistConfirm}

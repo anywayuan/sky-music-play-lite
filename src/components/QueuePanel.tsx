@@ -63,20 +63,20 @@ export function QueuePanel({
   return (
     <section
       ref={panelRef}
-      className="queue-panel absolute right-[18px] bottom-[calc(100%_+_8px)] z-[4] w-[min(360px,calc(100vw_-_36px))] max-h-[min(420px,60vh)] grid grid-rows-[auto_minmax(0,1fr)] gap-[10px] overflow-hidden overscroll-y-contain p-[14px] border border-solid border-[#d7dce3] rounded-[8px] bg-white shadow-[0_18px_42px_rgba(17,24,39,0.18)]"
+      className="queue-panel absolute right-[18px] bottom-[calc(100%_+_8px)] z-[4] w-[min(360px,calc(100vw_-_36px))] max-h-[min(420px,60vh)] grid grid-rows-[auto_minmax(0,1fr)] gap-[10px] overflow-hidden overscroll-y-contain p-[14px] border border-solid border-[color:var(--app-separator)] rounded-[var(--app-radius-lg)] bg-[color:var(--app-surface)] shadow-[var(--app-shadow-floating)]"
       aria-label={text.queuePanelTitle}
     >
       <div className="flex items-start justify-between gap-[12px]">
         <div>
-          <p className="queue-panel-eyebrow m-0 mb-[3px] text-[#7a8794] text-[12px] font-bold uppercase">
+          <p className="queue-panel-eyebrow m-0 mb-[3px] text-[color:var(--app-label-tertiary)] text-[12px] font-bold uppercase">
             {text.queue}
           </p>
-          <h3 className="m-0 text-[#111827] text-[15px] leading-[1.2]">
+          <h3 className="m-0 text-[color:var(--app-label)] text-[15px] leading-[1.2]">
             {text.queuePanelTitle}
           </h3>
         </div>
         <button
-          className="queue-panel-clear shrink-0 border border-solid border-[#d5dce5] rounded-[6px] px-[9px] py-[6px] text-[13px] text-[#1f2933] bg-white cursor-pointer disabled:cursor-not-allowed disabled:text-[#8a97a5] enabled:hover:bg-[rgba(var(--app-primary-rgb),0.08)]"
+          className="queue-panel-clear shrink-0 border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] px-[9px] py-[6px] text-[13px] text-[color:var(--app-label)] bg-[color:var(--app-surface)] cursor-pointer disabled:cursor-not-allowed disabled:text-[color:var(--app-label-tertiary)] enabled:hover:bg-[rgba(var(--app-primary-rgb),0.08)]"
           type="button"
           disabled={queueItems.length === 0}
           onClick={onClearQueue}
@@ -86,7 +86,7 @@ export function QueuePanel({
       </div>
 
       {queueItems.length === 0 ? (
-        <p className="queue-panel-empty m-0 text-[#52616f] text-[13px]">
+        <p className="queue-panel-empty m-0 text-[color:var(--app-label-secondary)] text-[13px]">
           {text.queueEmpty}
         </p>
       ) : (
@@ -99,10 +99,10 @@ export function QueuePanel({
 
             return (
               <li
-                className="queue-panel-item grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[8px] p-[8px] border border-solid border-[#edf0f4] rounded-[6px] bg-[#fbfcfe]"
+                className="queue-panel-item grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[8px] p-[8px] border border-solid border-[color:var(--app-separator)] rounded-[var(--app-radius-sm)] bg-[color:var(--app-surface-muted)]"
                 key={queueItem.id}
               >
-                <span className="queue-panel-index text-[#7a8794] text-[13px] tabular-nums">
+                <span className="queue-panel-index text-[color:var(--app-label-tertiary)] text-[13px] tabular-nums">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <button
@@ -113,7 +113,7 @@ export function QueuePanel({
                 >
                   <strong
                     className={cn(
-                      "queue-panel-song-title min-w-0 flex items-center gap-[6px] overflow-hidden text-[#111827] text-[14px]",
+                      "queue-panel-song-title min-w-0 flex items-center gap-[6px] overflow-hidden text-[color:var(--app-label)] text-[14px]",
                       song &&
                         "group-hover:text-[color:var(--app-primary-hover)]",
                     )}
@@ -127,14 +127,14 @@ export function QueuePanel({
                       </span>
                     ) : null}
                   </strong>
-                  <span className="queue-panel-song-meta min-w-0 overflow-hidden text-[#52616f] text-[13px] text-ellipsis whitespace-nowrap">
+                  <span className="queue-panel-song-meta min-w-0 overflow-hidden text-[color:var(--app-label-secondary)] text-[13px] text-ellipsis whitespace-nowrap">
                     {song
                       ? `${text.bpm}: ${getLibrarySongBpm(song)} / ${text.notes}: ${getLibrarySongNoteCount(song)}`
                       : text.queueMissingSongDescription}
                   </span>
                 </button>
                 <button
-                  className="queue-panel-remove border border-solid border-[#d5dce5] rounded-[6px] px-[8px] py-[5px] text-[13px] text-[#1f2933] bg-white cursor-pointer hover:bg-[rgba(var(--app-primary-rgb),0.08)]"
+                  className="queue-panel-remove border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] px-[8px] py-[5px] text-[13px] text-[color:var(--app-label)] bg-[color:var(--app-surface)] cursor-pointer hover:bg-[rgba(var(--app-primary-rgb),0.08)]"
                   type="button"
                   aria-label={`${text.queueRemove}: ${
                     song ? getLibrarySongName(song) : text.queueMissingSong
