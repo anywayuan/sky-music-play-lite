@@ -1,0 +1,143 @@
+name: Windows production package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable 2026-09-01
+        with:
+          toolchain: stable
+
+      - name: Identify Rust compiler
+        id: rust-cache
+        shell: pwsh
+        run: |
+          $compiler = rustc --version --verbose
+          if ($LASTEXITCODE -ne 0) { throw "Could not identify the Rust compiler." }
+          $bytes = [System.Text.Encoding]::UTF8.GetBytes(($compiler -join " "))
+          $fingerprint = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+          "compiler=$fingerprint" >> $env:GITHUB_OUTPUT
+
+      - name: Cache Rust dependencies and build outputs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+            !src-tauri/target/**/bundle/**
+          key: rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust-cache.outputs.compiler }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: |
+            rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust-cache.outputs.compiler }}-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read package version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "timestamp=$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')" >> $env:GITHUB_OUTPUT
+
+      - name: Build application once
+        run: npm run tauri -- build --no-bundle --ci
+
+      - name: Bundle and stage normal NSIS installer
+        shell: pwsh
+        run: |
+          $nsisDirectory = Join-Path $PWD "src-tauri\target\release\bundle\nsis"
+          $stagingDirectory = Join-Path $PWD "production-artifacts"
+
+          if (Test-Path -LiteralPath $stagingDirectory) {
+            Remove-Item -LiteralPath $stagingDirectory -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $stagingDirectory | Out-Null
+
+          if (Test-Path -LiteralPath $nsisDirectory) {
+            Remove-Item -LiteralPath $nsisDirectory -Recurse -Force
+          }
+
+          npm run tauri -- bundle --bundles nsis --ci
+          if ($LASTEXITCODE -ne 0) {
+            throw "The normal Tauri NSIS bundle failed with exit code $LASTEXITCODE."
+          }
+
+          $installers = @(Get-ChildItem -LiteralPath $nsisDirectory -File -Filter "*.exe")
+          if ($installers.Count -ne 1) {
+            throw "Expected exactly one normal NSIS installer in $nsisDirectory, found $($installers.Count)."
+          }
+
+          $destination = Join-Path $stagingDirectory "SkyMusicPlay-Lite_${{ steps.version.outputs.version }}_Windows-x64_Setup.exe"
+          Copy-Item -LiteralPath $installers[0].FullName -Destination $destination
+
+          if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) {
+            throw "Failed to stage the normal NSIS installer at $destination."
+          }
+
+          Remove-Item -LiteralPath $nsisDirectory -Recurse -Force
+
+      - name: Bundle and stage offline WebView2 NSIS installer
+        shell: pwsh
+        run: |
+          $nsisDirectory = Join-Path $PWD "src-tauri\target\release\bundle\nsis"
+          $stagingDirectory = Join-Path $PWD "production-artifacts"
+
+          if (Test-Path -LiteralPath $nsisDirectory) {
+            Remove-Item -LiteralPath $nsisDirectory -Recurse -Force
+          }
+
+          npm run tauri -- bundle --bundles nsis --config src-tauri/tauri.offline.conf.json --ci
+          if ($LASTEXITCODE -ne 0) {
+            throw "The offline WebView2 Tauri NSIS bundle failed with exit code $LASTEXITCODE."
+          }
+
+          $installers = @(Get-ChildItem -LiteralPath $nsisDirectory -File -Filter "*.exe")
+          if ($installers.Count -ne 1) {
+            throw "Expected exactly one offline WebView2 NSIS installer in $nsisDirectory, found $($installers.Count)."
+          }
+
+          $destination = Join-Path $stagingDirectory "SkyMusicPlay-Lite_${{ steps.version.outputs.version }}_Windows-x64_WebView2-Offline_Setup.exe"
+          Copy-Item -LiteralPath $installers[0].FullName -Destination $destination
+
+          if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) {
+            throw "Failed to stage the offline WebView2 NSIS installer at $destination."
+          }
+
+          Remove-Item -LiteralPath $nsisDirectory -Recurse -Force
+
+      - name: Write build metadata
+        shell: pwsh
+        run: |
+          $metadata = @(
+            "commit=${{ github.sha }}"
+            "version=${{ steps.version.outputs.version }}"
+            "built_at=${{ steps.version.outputs.timestamp }}"
+          )
+          $metadata | Set-Content -LiteralPath "production-artifacts\BUILD-INFO.txt" -Encoding utf8
+
+      - name: Upload production installers
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: windows-production-${{ github.sha }}
+          path: production-artifacts
+          if-no-files-found: error
+          retention-days: 7
