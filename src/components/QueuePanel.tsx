@@ -5,6 +5,7 @@ import {
   getLibrarySongName,
   getLibrarySongNoteCount,
 } from "../lib/libraryCollections";
+import { cn } from "../lib/cn";
 import { getQueueWheelRoutingDecision } from "../lib/queueWheel";
 import type { LibrarySong } from "../types/library";
 import type { PlaybackQueueItem } from "../types/playbackQueue";
@@ -62,16 +63,20 @@ export function QueuePanel({
   return (
     <section
       ref={panelRef}
-      className="queue-panel"
+      className="queue-panel absolute right-[18px] bottom-[calc(100%_+_8px)] z-[4] w-[min(360px,calc(100vw_-_36px))] max-h-[min(420px,60vh)] grid grid-rows-[auto_minmax(0,1fr)] gap-[10px] overflow-hidden overscroll-y-contain p-[14px] border border-solid border-[#d7dce3] rounded-[8px] bg-white shadow-[0_18px_42px_rgba(17,24,39,0.18)]"
       aria-label={text.queuePanelTitle}
     >
-      <div className="queue-panel-header">
+      <div className="flex items-start justify-between gap-[12px]">
         <div>
-          <p className="queue-panel-eyebrow">{text.queue}</p>
-          <h3>{text.queuePanelTitle}</h3>
+          <p className="queue-panel-eyebrow m-0 mb-[3px] text-[#7a8794] text-[12px] font-bold uppercase">
+            {text.queue}
+          </p>
+          <h3 className="m-0 text-[#111827] text-[15px] leading-[1.2]">
+            {text.queuePanelTitle}
+          </h3>
         </div>
         <button
-          className="queue-panel-clear"
+          className="queue-panel-clear shrink-0 border border-solid border-[#d5dce5] rounded-[6px] px-[9px] py-[6px] text-[13px] text-[#1f2933] bg-white cursor-pointer disabled:cursor-not-allowed disabled:text-[#8a97a5] enabled:hover:bg-[rgba(var(--app-primary-rgb),0.08)]"
           type="button"
           disabled={queueItems.length === 0}
           onClick={onClearQueue}
@@ -81,41 +86,55 @@ export function QueuePanel({
       </div>
 
       {queueItems.length === 0 ? (
-        <p className="queue-panel-empty">{text.queueEmpty}</p>
+        <p className="queue-panel-empty m-0 text-[#52616f] text-[13px]">
+          {text.queueEmpty}
+        </p>
       ) : (
-        <ol ref={listRef} className="queue-panel-list">
+        <ol
+          ref={listRef}
+          className="queue-panel-list min-h-0 grid content-start gap-[6px] overflow-x-hidden overflow-y-auto overscroll-y-contain m-0 p-0 list-none"
+        >
           {queueItems.map((queueItem, index) => {
             const song = songs[queueItem.songIndex];
 
             return (
-              <li className="queue-panel-item" key={queueItem.id}>
-                <span className="queue-panel-index">
+              <li
+                className="queue-panel-item grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[8px] p-[8px] border border-solid border-[#edf0f4] rounded-[6px] bg-[#fbfcfe]"
+                key={queueItem.id}
+              >
+                <span className="queue-panel-index text-[#7a8794] text-[13px] tabular-nums">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <button
-                  className="queue-panel-song"
+                  className="queue-panel-song group min-w-0 grid gap-[2px] p-0 border-0 text-inherit bg-transparent text-left cursor-pointer disabled:cursor-not-allowed"
                   type="button"
                   disabled={!song}
                   onClick={() => onPlayQueueItem(queueItem)}
                 >
-                  <strong className="queue-panel-song-title">
-                    <span className="queue-panel-song-name">
+                  <strong
+                    className={cn(
+                      "queue-panel-song-title min-w-0 flex items-center gap-[6px] overflow-hidden text-[#111827] text-[14px]",
+                      song &&
+                        "group-hover:text-[color:var(--app-primary-hover)]",
+                    )}
+                  >
+                    <span className="queue-panel-song-name flex-auto min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
                       {song ? getLibrarySongName(song) : text.queueMissingSong}
                     </span>
                     {index === 0 ? (
-                      <span className="queue-current-badge">
+                      <span className="queue-current-badge flex-none px-[6px] py-[1px] border border-solid border-[rgba(var(--app-primary-rgb),0.35)] rounded-full text-[color:var(--app-primary-hover)] bg-[rgba(var(--app-primary-rgb),0.08)] text-[12px] font-bold overflow-visible text-clip whitespace-nowrap">
                         {text.queueCurrent}
                       </span>
                     ) : null}
                   </strong>
-                  <span className="queue-panel-song-meta">
+                  <span className="queue-panel-song-meta min-w-0 overflow-hidden text-[#52616f] text-[13px] text-ellipsis whitespace-nowrap">
                     {song
                       ? `${text.bpm}: ${getLibrarySongBpm(song)} / ${text.notes}: ${getLibrarySongNoteCount(song)}`
                       : text.queueMissingSongDescription}
                   </span>
                 </button>
                 <button
-                  className="queue-panel-remove"
+                  className="queue-panel-remove border border-solid border-[#d5dce5] rounded-[6px] px-[8px] py-[5px] text-[13px] text-[#1f2933] bg-white cursor-pointer hover:bg-[rgba(var(--app-primary-rgb),0.08)]"
                   type="button"
                   aria-label={`${text.queueRemove}: ${
                     song ? getLibrarySongName(song) : text.queueMissingSong

@@ -70,6 +70,14 @@ src/lib/tauriApi.ts                 唯一的前端 Tauri 命令封装入口
 - 不为凑行数拆 JSX，也不把可以独立的纯函数继续留在有 React 状态的文件里。
 - 拆分时保持原有的公开导出、DOM 结构、CSS 类名、ARIA、事件顺序、持久化字段和 Tauri 命令签名。
 
+## UI 样式渐进迁移
+
+- Tailwind 已接入可见界面：`vite.config.ts` 使用 `@tailwindcss/vite`，`src/App.tsx` 引入 `src/tailwind.css`。当前仍只导入 `theme` 和 `utilities`，不启用 Preflight。
+- `src/tailwind.css` 关闭自动源码扫描，只扫描 `src/` 与 `index.html`；不要把 `public/builtin-scores/` 加入 Tailwind 扫描范围，该目录体积很大，会拖慢首次启动。
+- `App.css` 仍保留未迁移组件的样式。旧样式不在 `@layer` 内，会覆盖分层后的 Tailwind 工具类；迁移某个组件时要同步移除它专属的旧规则，其他组件仍在复用的共享规则先保留。
+- 当前已迁移：`src/components/QueuePanel.tsx`。队列的滚动条样式仍留在 `App.css`；`.queue-panel` 类名也因可视化 Hook 的选择器而保留，迁移时不要移除该语义类名。
+- 新组件继续使用 `src/components/ui/`、`cn.ts` 和现有 Radix / lucide 依赖；不要一次迁移整页。
+
 ## 高风险区域
 
 以下区域在修改前必须看相关测试和调用方，并做针对性验证：

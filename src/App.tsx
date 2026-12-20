@@ -68,6 +68,7 @@ import {
 import { shouldStopPlaybackForRemovedSong } from "./lib/missingScorePlaybackActivity";
 import { runScoreUpgradePlaybackStartGuard } from "./lib/scoreUpgradePlaybackGuard";
 import type { LibrarySongId } from "./types/library";
+import "./tailwind.css";
 import "../font/iconfont.css";
 import "./App.css";
 
