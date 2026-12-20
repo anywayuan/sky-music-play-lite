@@ -1453,11 +1453,6 @@ body {
   cursor: pointer;
 }
 
-.library-empty-note {
-  color: #52616f;
-  font-size: 13px;
-}
-
 .playlist-detail-header {
   min-width: 0;
   display: flex;
@@ -2020,7 +2015,6 @@ body {
   backdrop-filter: blur(4px);
 }
 
-.library-collect-dialog,
 .library-create-playlist-dialog {
   width: min(420px, 100%);
   display: grid;
@@ -2477,9 +2471,7 @@ body {
   font-size: 17px;
 }
 
-.library-collect-dialog-header button,
-.library-collect-create,
-.library-collect-row {
+.library-collect-dialog-header button {
   min-height: 34px;
   border: 1px solid #c7d0dc;
   border-radius: 6px;
@@ -2528,42 +2520,8 @@ body {
   height: 18px;
 }
 
-.library-collect-create {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
-  padding: 0 12px;
-}
-
-.library-collect-list {
-  max-height: min(320px, 50vh);
-  display: grid;
-  gap: 6px;
-  overflow-y: auto;
-  padding-right: 2px;
-}
-
-.library-collect-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 12px;
-  text-align: left;
-}
-
-.library-collect-row small {
-  color: #52616f;
-}
-
 .library-collect-dialog-header button:hover,
-.library-collect-create:hover,
-.library-collect-row:hover,
-.library-collect-dialog-header button:focus-visible,
-.library-collect-create:focus-visible,
-.library-collect-row:focus-visible {
+.library-collect-dialog-header button:focus-visible {
   background: #eef2f6;
   outline: none;
 }
