@@ -91,9 +91,14 @@ export function useLibraryViewState({
 
     return {
       end,
+      // Navigate from the clamped page shown to the user; the stored page can
+      // remain higher while a search temporarily has fewer results.
       onNextPage: () =>
         startTransition(() => {
-          setBuiltInPage((currentPage) => Math.min(currentPage + 1, pageCount));
+          setBuiltInPage((currentPage) => {
+            const currentVisiblePage = Math.min(Math.max(currentPage, 1), pageCount);
+            return Math.min(currentVisiblePage + 1, pageCount);
+          });
         }),
       onPageChange: (nextPage: number) => {
         if (!Number.isSafeInteger(nextPage)) {
@@ -106,7 +111,10 @@ export function useLibraryViewState({
       },
       onPreviousPage: () =>
         startTransition(() => {
-          setBuiltInPage((currentPage) => Math.max(currentPage - 1, 1));
+          setBuiltInPage((currentPage) => {
+            const currentVisiblePage = Math.min(Math.max(currentPage, 1), pageCount);
+            return Math.max(currentVisiblePage - 1, 1);
+          });
         }),
       page,
       pageCount,

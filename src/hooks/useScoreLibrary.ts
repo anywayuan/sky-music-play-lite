@@ -447,8 +447,9 @@ export function useScoreLibrary({
   }
 
   function handleSearchQueryChange(query: string) {
+    // Like category switches, keep the in-memory built-in page across query
+    // edits so clearing or changing the search can return to that page.
     setSearchQuery(query);
-    setBuiltInPage(1);
   }
 
   function handleLocateSelectedSong() {
