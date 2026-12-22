@@ -1,8 +1,8 @@
-// Default production update manifest URL.
-// VITE_UPDATE_MANIFEST_URL can still override this for local testing.
+// Default production update source. VITE_UPDATE_MANIFEST_URL can still
+// override this URL for local testing with a manifest or GitHub release JSON.
 export const UPDATE_MANIFEST_URL =
   import.meta.env.VITE_UPDATE_MANIFEST_URL ||
-  "https://gitee.com/whitecrane0678/skymusicplay-lite-update/raw/master/latest.json";
+  "https://api.github.com/repos/anywayuan/sky-music-play-lite/releases/latest";
 
 export const ALLOWED_RELEASE_URL_PREFIX =
   "https://github.com/anywayuan/sky-music-play-lite/releases";

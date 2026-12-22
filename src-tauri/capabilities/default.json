@@ -14,8 +14,7 @@
     {
       "identifier": "http:default",
       "allow": [
-        { "url": "https://gitee.com/*" },
-        { "url": "https://*.gitee.com/*" },
+        { "url": "https://api.github.com/*" },
         { "url": "http://localhost:*/*" },
         { "url": "http://127.0.0.1:*/*" }
       ]

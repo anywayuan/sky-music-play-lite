@@ -75,6 +75,36 @@ describe("checkForUpdate", () => {
     });
   });
 
+  it("reads the latest GitHub release response", async () => {
+    mockedFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        tag_name: "v0.2.0",
+        name: "SkyMusicPlay Lite v0.2.0",
+        html_url:
+          "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0",
+        draft: false,
+        body: "## 更新\n\n- 修复 `A`\n- **优化** B\n",
+      }),
+    } as Response);
+
+    await expect(
+      checkForUpdate({
+        currentVersion: "0.1.2",
+        manifestUrl:
+          "https://api.github.com/repos/anywayuan/sky-music-play-lite/releases/latest",
+        allowedReleaseUrlPrefix,
+      }),
+    ).resolves.toEqual({
+      latestVersion: "0.2.0",
+      releaseUrl:
+        "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0",
+      title: "SkyMusicPlay Lite v0.2.0",
+      notes: ["修复 A", "优化 B"],
+      updateKind: "recommended",
+    });
+  });
+
   it("returns null when the response is not ok", async () => {
     mockedFetch.mockResolvedValue({
       ok: false,

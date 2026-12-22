@@ -61,10 +61,10 @@ export async function checkForUpdate(options: {
       return null;
     }
 
-    const manifest = validateUpdateManifest(
-      await response.json(),
-      options.allowedReleaseUrlPrefix,
-    );
+    const payload: unknown = await response.json();
+    const manifest =
+      validateUpdateManifest(payload, options.allowedReleaseUrlPrefix) ??
+      validateGitHubRelease(payload, options.allowedReleaseUrlPrefix);
 
     if (manifest === null) {
       return null;
@@ -121,6 +121,71 @@ function validateUpdateManifest(
         title,
       }),
   };
+}
+
+function validateGitHubRelease(
+  value: unknown,
+  allowedReleaseUrlPrefix: string,
+): UpdateInfo | null {
+  if (!isRecord(value) || value.draft === true) {
+    return null;
+  }
+
+  const tagName = readRequiredString(value.tag_name);
+  const releaseUrl = readRequiredString(value.html_url);
+
+  if (
+    tagName === null ||
+    releaseUrl === null ||
+    !releaseUrl.startsWith(allowedReleaseUrlPrefix)
+  ) {
+    return null;
+  }
+
+  const latestVersion = tagName.replace(/^[vV]/, "");
+  if (latestVersion.length === 0) {
+    return null;
+  }
+
+  const rawTitle = readOptionalString(value.name);
+  const notes = readGitHubReleaseNotes(value.body);
+
+  if (rawTitle === null || notes === null) {
+    return null;
+  }
+
+  const title = rawTitle?.trim() || undefined;
+
+  return {
+    latestVersion,
+    releaseUrl,
+    ...(title === undefined ? {} : { title }),
+    notes,
+    updateKind: inferUpdateKind({ latestVersion, title }),
+  };
+}
+
+function readGitHubReleaseNotes(value: unknown): string[] | null {
+  if (value === undefined || value === null) {
+    return [];
+  }
+
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /^[-*]\s+/.test(line))
+    .map((line) =>
+      line
+        .replace(/^[-*]\s+/, "")
+        .replace(/\*\*(.*?)\*\*/g, "$1")
+        .replace(/`([^`]+)`/g, "$1")
+        .trim(),
+    )
+    .filter((line) => line.length > 0);
 }
 
 function parseSemverLike(version: string): ParsedVersion | null {
