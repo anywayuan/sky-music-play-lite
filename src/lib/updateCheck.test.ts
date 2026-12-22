@@ -8,7 +8,7 @@ vi.mock("@tauri-apps/plugin-http", () => ({
 
 const mockedFetch = vi.mocked(fetch);
 const allowedReleaseUrlPrefix =
-  "https://github.com/Whitewind0987/sky-music-play-lite/releases/";
+  "https://github.com/anywayuan/sky-music-play-lite/releases/";
 
 beforeEach(() => {
   mockedFetch.mockReset();
@@ -52,7 +52,7 @@ describe("checkForUpdate", () => {
       json: async () => ({
         latestVersion: "0.2.0",
         releaseUrl:
-          "https://github.com/Whitewind0987/sky-music-play-lite/releases/tag/v0.2.0",
+          "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0",
         title: "SkyMusicPlay Lite v0.2.0",
         notes: ["A", "B"],
         updateKind: "recommended",
@@ -68,7 +68,7 @@ describe("checkForUpdate", () => {
     ).resolves.toEqual({
       latestVersion: "0.2.0",
       releaseUrl:
-        "https://github.com/Whitewind0987/sky-music-play-lite/releases/tag/v0.2.0",
+        "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0",
       title: "SkyMusicPlay Lite v0.2.0",
       notes: ["A", "B"],
       updateKind: "recommended",
@@ -114,7 +114,7 @@ describe("checkForUpdate", () => {
       json: async () => ({
         latestVersion: "0.2.0",
         releaseUrl:
-          "https://github.com/Whitewind0987/sky-music-play-lite/releases/tag/v0.2.0",
+          "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0",
       }),
     } as Response);
 
@@ -133,7 +133,7 @@ describe("checkForUpdate", () => {
       json: async () => ({
         latestVersion: "0.2.0",
         releaseUrl:
-          "https://github.com/Whitewind0987/sky-music-play-lite/releases/tag/v0.2.0",
+          "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0",
         notes: "Single note",
       }),
     } as Response);
@@ -153,7 +153,7 @@ describe("checkForUpdate", () => {
       json: async () => ({
         latestVersion: "0.2.0-alpha.1",
         releaseUrl:
-          "https://github.com/Whitewind0987/sky-music-play-lite/releases/tag/v0.2.0-alpha.1",
+          "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0-alpha.1",
       }),
     } as Response);
 

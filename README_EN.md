@@ -3,18 +3,18 @@
 # SkyMusicPlay Lite
 
 <p>
-  <a href="https://github.com/Whitewind0987/sky-music-play-lite"><img src="https://img.shields.io/badge/Windows-0078D4?style=flat&amp;logo=windows&amp;logoColor=white" alt="Windows"></a>
+  <a href="https://github.com/anywayuan/sky-music-play-lite"><img src="https://img.shields.io/badge/Windows-0078D4?style=flat&amp;logo=windows&amp;logoColor=white" alt="Windows"></a>
   <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-24C8DB?style=flat&amp;logo=tauri&amp;logoColor=white" alt="Tauri"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-20232A?style=flat&amp;logo=react&amp;logoColor=61DAFB" alt="React"></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-000000?style=flat&amp;logo=rust&amp;logoColor=white" alt="Rust"></a>
 </p>
 
 <p>
-  <a href="https://github.com/Whitewind0987/sky-music-play-lite"><img src="https://img.shields.io/github/stars/Whitewind0987/sky-music-play-lite?style=flat&amp;label=Stars" alt="Stars"></a>
+  <a href="https://github.com/anywayuan/sky-music-play-lite"><img src="https://img.shields.io/github/stars/anywayuan/sky-music-play-lite?style=flat&amp;label=Stars" alt="Stars"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat" alt="GPL-3.0-only"></a>
-  <a href="https://github.com/Whitewind0987/sky-music-play-lite/releases/latest"><img src="https://img.shields.io/github/v/release/Whitewind0987/sky-music-play-lite?style=flat&amp;label=Latest" alt="Latest"></a>
-  <a href="https://github.com/Whitewind0987/sky-music-play-lite/releases"><img src="https://img.shields.io/github/downloads/Whitewind0987/sky-music-play-lite/total?style=flat&amp;label=Downloads" alt="Downloads"></a>
-  <a href="https://github.com/Whitewind0987/sky-music-play-lite/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Whitewind0987/sky-music-play-lite/ci.yml?branch=main&amp;style=flat&amp;label=CI" alt="CI"></a>
+  <a href="https://github.com/anywayuan/sky-music-play-lite/releases/latest"><img src="https://img.shields.io/github/v/release/anywayuan/sky-music-play-lite?style=flat&amp;label=Latest" alt="Latest"></a>
+  <a href="https://github.com/anywayuan/sky-music-play-lite/releases"><img src="https://img.shields.io/github/downloads/anywayuan/sky-music-play-lite/total?style=flat&amp;label=Downloads" alt="Downloads"></a>
+  <a href="https://github.com/anywayuan/sky-music-play-lite/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/anywayuan/sky-music-play-lite/ci.yml?branch=main&amp;style=flat&amp;label=CI" alt="CI"></a>
 </p>
 
 [简体中文](./README.md) | English
@@ -33,7 +33,7 @@ Built with **Tauri v2 + React + TypeScript + Rust**, it provides score managemen
 
 Download the latest stable version from **GitHub Releases**:
 
-- [Download SkyMusicPlay Lite](https://github.com/Whitewind0987/sky-music-play-lite/releases/latest)
+- [Download SkyMusicPlay Lite](https://github.com/anywayuan/sky-music-play-lite/releases/latest)
 
 Two Windows installers are available:
 
@@ -161,7 +161,7 @@ npm run tauri build
 
 ## 丨Issue Reporting
 
-If you encounter a bug, compatibility issue, or other unexpected behavior, please submit a report through [GitHub Issues](https://github.com/Whitewind0987/sky-music-play-lite/issues).
+If you encounter a bug, compatibility issue, or other unexpected behavior, please submit a report through [GitHub Issues](https://github.com/anywayuan/sky-music-play-lite/issues).
 
 When submitting an issue, please include the application version, a description of the problem, and steps to reproduce it when possible.
 
@@ -172,7 +172,7 @@ When submitting an issue, please include the application version, a description 
 
 You are welcome to discuss usage, feature ideas, and music scores.
 
-For bug reports and other issues, please use [GitHub Issues](https://github.com/Whitewind0987/sky-music-play-lite/issues) whenever possible.
+For bug reports and other issues, please use [GitHub Issues](https://github.com/anywayuan/sky-music-play-lite/issues) whenever possible.
 
 ## 丨License
 

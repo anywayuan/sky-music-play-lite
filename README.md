@@ -3,17 +3,17 @@
 # SkyMusicPlay Lite
 
 <p>
-  <a href="https://github.com/Whitewind0987/sky-music-play-lite"><img src="https://img.shields.io/badge/Windows-0078D4?style=flat&amp;logo=windows&amp;logoColor=white" alt="Windows"></a>
+  <a href="https://github.com/anywayuan/sky-music-play-lite"><img src="https://img.shields.io/badge/Windows-0078D4?style=flat&amp;logo=windows&amp;logoColor=white" alt="Windows"></a>
   <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-24C8DB?style=flat&amp;logo=tauri&amp;logoColor=white" alt="Tauri"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-20232A?style=flat&amp;logo=react&amp;logoColor=61DAFB" alt="React"></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-000000?style=flat&amp;logo=rust&amp;logoColor=white" alt="Rust"></a>
 </p>
 
 <p>
-  <a href="https://github.com/Whitewind0987/sky-music-play-lite"><img src="https://img.shields.io/github/stars/Whitewind0987/sky-music-play-lite?style=flat&amp;label=Stars" alt="Stars"></a>
+  <a href="https://github.com/anywayuan/sky-music-play-lite"><img src="https://img.shields.io/github/stars/anywayuan/sky-music-play-lite?style=flat&amp;label=Stars" alt="Stars"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat" alt="GPL-3.0-only"></a>
-  <a href="https://github.com/Whitewind0987/sky-music-play-lite/releases/latest"><img src="https://img.shields.io/github/v/release/Whitewind0987/sky-music-play-lite?style=flat&amp;label=Latest" alt="Latest"></a>
-  <a href="https://github.com/Whitewind0987/sky-music-play-lite/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Whitewind0987/sky-music-play-lite/ci.yml?branch=main&amp;style=flat&amp;label=CI" alt="CI"></a>
+  <a href="https://github.com/anywayuan/sky-music-play-lite/releases/latest"><img src="https://img.shields.io/github/v/release/anywayuan/sky-music-play-lite?style=flat&amp;label=Latest" alt="Latest"></a>
+  <a href="https://github.com/anywayuan/sky-music-play-lite/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/anywayuan/sky-music-play-lite/ci.yml?branch=main&amp;style=flat&amp;label=CI" alt="CI"></a>
 </p>
 
 简体中文 | [English](./README_EN.md)
@@ -32,7 +32,7 @@ SkyMusicPlay Lite 是一款面向 Windows 的轻量级《Sky 光·遇》自动�
 
 请前往 **GitHub Releases** 下载最新稳定版本：
 
-- [下载 SkyMusicPlay Lite](https://github.com/Whitewind0987/sky-music-play-lite/releases/latest)
+- [下载 SkyMusicPlay Lite](https://github.com/anywayuan/sky-music-play-lite/releases/latest)
 
 提供两种 Windows 安装包：
 
@@ -161,7 +161,7 @@ npm run tauri build
 
 ## 丨问题反馈
 
-如果遇到 Bug、兼容性问题或其他异常，请通过 [GitHub Issues](https://github.com/Whitewind0987/sky-music-play-lite/issues) 提交反馈。
+如果遇到 Bug、兼容性问题或其他异常，请通过 [GitHub Issues](https://github.com/anywayuan/sky-music-play-lite/issues) 提交反馈。
 
 提交问题时，建议说明软件版本、问题现象和复现方式。
 
@@ -172,7 +172,7 @@ npm run tauri build
 
 欢迎交流使用体验、功能建议和曲谱相关内容。
 
-问题反馈建议优先使用 [GitHub Issues](https://github.com/Whitewind0987/sky-music-play-lite/issues)。
+问题反馈建议优先使用 [GitHub Issues](https://github.com/anywayuan/sky-music-play-lite/issues)。
 
 ## 丨开源协议
 
