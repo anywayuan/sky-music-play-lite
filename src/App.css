@@ -2578,13 +2578,17 @@ body {
 .update-dialog-card {
   position: relative;
   width: min(460px, 100%);
-  display: grid;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  display: flex;
+  flex-direction: column;
   gap: 14px;
   padding: 20px;
   border: 1px solid var(--app-separator);
   border-radius: var(--app-radius-xl);
   color: var(--app-label);
   box-shadow: var(--app-shadow-dialog);
+  overflow: hidden;
 }
 
 .update-dialog-card.is-alpha {
@@ -2604,6 +2608,7 @@ body {
 }
 
 .update-dialog-meta {
+  flex: none;
   display: grid;
   gap: 8px;
   margin: 0;
@@ -2628,11 +2633,28 @@ body {
 }
 
 .update-dialog-notes {
-  display: grid;
-  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scrollbar) transparent;
+}
+
+.update-dialog-notes:focus {
+  outline: none;
+}
+
+.update-dialog-notes:focus-visible {
+  outline: 2px solid var(--app-accent-focus);
+  outline-offset: 2px;
+  border-radius: var(--app-radius-sm);
 }
 
 .update-dialog-notes h4 {
+  margin: 0 0 8px;
   font-size: 14px;
 }
 
@@ -2647,6 +2669,7 @@ body {
 }
 
 .update-dialog-actions {
+  flex: none;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -2687,6 +2710,7 @@ body {
 }
 
 .update-dialog-header {
+  flex: none;
   padding-right: 34px;
 }
 

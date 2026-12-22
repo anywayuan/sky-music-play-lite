@@ -68,7 +68,12 @@ export function UpdateDialog({
             </dl>
 
             {updateInfo.notes.length > 0 ? (
-              <div className="update-dialog-notes">
+              <div
+                className="update-dialog-notes"
+                role="region"
+                aria-label={text.notesTitle}
+                tabIndex={0}
+              >
                 <h4>{text.notesTitle}</h4>
                 <ul>
                   {updateInfo.notes.map((note, index) => (
