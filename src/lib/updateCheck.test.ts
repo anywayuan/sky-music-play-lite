@@ -1,6 +1,10 @@
 import { fetch } from "@tauri-apps/plugin-http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { checkForUpdate, compareSemverLike } from "./updateCheck";
+import {
+  checkForUpdate,
+  checkForUpdateResult,
+  compareSemverLike,
+} from "./updateCheck";
 
 vi.mock("@tauri-apps/plugin-http", () => ({
   fetch: vi.fn(),
@@ -224,5 +228,58 @@ describe("checkForUpdate", () => {
     ).resolves.toBeNull();
 
     warnSpy.mockRestore();
+  });
+});
+
+describe("checkForUpdateResult", () => {
+  it("returns available and up-to-date outcomes for valid releases", async () => {
+    const release = {
+      latestVersion: "0.2.0",
+      releaseUrl:
+        "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0",
+    };
+    mockedFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => release,
+    } as Response);
+
+    await expect(
+      checkForUpdateResult({
+        currentVersion: "0.1.2",
+        manifestUrl: "https://example.test/latest.json",
+        allowedReleaseUrlPrefix,
+      }),
+    ).resolves.toEqual({
+      status: "available",
+      update: expect.objectContaining(release),
+    });
+
+    mockedFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => release,
+    } as Response);
+
+    await expect(
+      checkForUpdateResult({
+        currentVersion: "0.2.0",
+        manifestUrl: "https://example.test/latest.json",
+        allowedReleaseUrlPrefix,
+      }),
+    ).resolves.toEqual({ status: "up-to-date" });
+  });
+
+  it("returns a failed outcome when the feed request fails", async () => {
+    mockedFetch.mockResolvedValue({
+      ok: false,
+      json: async () => ({}),
+    } as Response);
+
+    await expect(
+      checkForUpdateResult({
+        currentVersion: "0.1.2",
+        manifestUrl: "https://example.test/latest.json",
+        allowedReleaseUrlPrefix,
+      }),
+    ).resolves.toEqual({ status: "failed" });
   });
 });

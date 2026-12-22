@@ -3060,6 +3060,21 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.settings-update-status {
+  margin: 0;
+  color: var(--app-label-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.settings-update-status.is-available {
+  color: var(--app-primary-hover);
+}
+
+.settings-update-status.is-error {
+  color: var(--app-danger);
+}
+
 .fake-select,
 .fake-segment,
 .fake-link {

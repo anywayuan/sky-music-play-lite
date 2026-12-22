@@ -612,6 +612,7 @@ function App() {
           playbackShortcutsController={playbackShortcutsController}
           text={text.settings}
           uiScale={uiScale}
+          updateCheck={updateCheck}
         />
       );
     }

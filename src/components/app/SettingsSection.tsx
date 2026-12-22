@@ -8,6 +8,7 @@ import type { useExperimentalInput } from "../../hooks/useExperimentalInput";
 import type { useKeyMapping } from "../../hooks/useKeyMapping";
 import type { usePlaybackShortcuts } from "../../hooks/usePlaybackShortcuts";
 import type { useUiScale } from "../../hooks/useUiScale";
+import type { useUpdateCheck } from "../../hooks/useUpdateCheck";
 import type { LanguageCode } from "../../i18n/uiText";
 import { SettingsPlaceholder } from "../SettingsPanel";
 
@@ -24,6 +25,7 @@ type SettingsSectionProps = {
   playbackShortcutsController: ReturnType<typeof usePlaybackShortcuts>;
   text: UiText["settings"];
   uiScale: ReturnType<typeof useUiScale>;
+  updateCheck: ReturnType<typeof useUpdateCheck>;
 };
 
 export function SettingsSection({
@@ -39,6 +41,7 @@ export function SettingsSection({
   playbackShortcutsController,
   text,
   uiScale,
+  updateCheck,
 }: SettingsSectionProps) {
   return (
     <SettingsPlaceholder
@@ -79,6 +82,8 @@ export function SettingsSection({
       language={language}
       listeningSkyKey={keyMappingController.listeningSkyKey}
       listeningShortcutAction={playbackShortcutsController.recordingAction}
+      manualUpdateCheckStatus={updateCheck.manualUpdateCheckStatus}
+      onCheckForUpdates={() => void updateCheck.checkForUpdates()}
       onKeyMappingListenStart={keyMappingController.handleStartKeyMappingListen}
       onConfirmBeforeExitChange={onConfirmBeforeExitChange}
       onAccentColorChange={accentColor.setAccentColor}
@@ -105,6 +110,7 @@ export function SettingsSection({
       playbackShortcuts={playbackShortcutsController.playbackShortcuts}
       shortcutNotice={playbackShortcutsController.shortcutNotice}
       text={text}
+      updateAvailableVersion={updateCheck.updateInfo?.latestVersion ?? null}
     />
   );
 }

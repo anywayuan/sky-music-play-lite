@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ManualUpdateCheckStatus } from "../../hooks/useUpdateCheck";
 import type { LanguageCode, UiText } from "../../i18n/uiText";
 import {
   applyPlaybackShortcutRecordingOutcome,
@@ -35,6 +36,8 @@ type SettingsPlaceholderProps = {
   language: LanguageCode;
   listeningSkyKey: SkyKeyName | null;
   listeningShortcutAction: PlaybackShortcutAction | null;
+  manualUpdateCheckStatus: ManualUpdateCheckStatus;
+  onCheckForUpdates: () => void;
   onShortcutNoticeClear: (action?: PlaybackShortcutAction) => void;
   onAccentColorChange: (accentColor: string) => void;
   onAccentColorReset: () => void;
@@ -56,6 +59,7 @@ type SettingsPlaceholderProps = {
   playbackShortcuts: PlaybackShortcuts;
   shortcutNotice: PlaybackShortcutNotices;
   text: UiText["settings"];
+  updateAvailableVersion: string | null;
 };
 
 export function SettingsPlaceholder({
@@ -68,6 +72,8 @@ export function SettingsPlaceholder({
   language,
   listeningSkyKey,
   listeningShortcutAction,
+  manualUpdateCheckStatus,
+  onCheckForUpdates,
   onShortcutNoticeClear,
   onAccentColorChange,
   onAccentColorReset,
@@ -85,6 +91,7 @@ export function SettingsPlaceholder({
   playbackShortcuts,
   shortcutNotice,
   text,
+  updateAvailableVersion,
 }: SettingsPlaceholderProps) {
   const [accentColorDraft, setAccentColorDraft] = useState(
     accentColor.toUpperCase(),
@@ -285,8 +292,11 @@ export function SettingsPlaceholder({
       />
       <AppInfoSettings
         appRuntimeInfo={appRuntimeInfo}
+        manualUpdateCheckStatus={manualUpdateCheckStatus}
+        onCheckForUpdates={onCheckForUpdates}
         onOpenLogDirectory={onOpenLogDirectory}
         text={text}
+        updateAvailableVersion={updateAvailableVersion}
       />
       <ShortcutSettings
         listeningShortcutAction={listeningShortcutAction}

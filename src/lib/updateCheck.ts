@@ -18,6 +18,17 @@ export type UpdateInfo = {
   updateKind: UpdateKind;
 };
 
+export type UpdateCheckOutcome =
+  | { status: "available"; update: UpdateInfo }
+  | { status: "up-to-date" }
+  | { status: "failed" };
+
+type UpdateCheckOptions = {
+  currentVersion: string;
+  manifestUrl: string;
+  allowedReleaseUrlPrefix: string;
+};
+
 type ParsedVersion = {
   core: [number, number, number];
   prerelease: string[] | null;
@@ -47,18 +58,23 @@ export function compareSemverLike(
   return comparePrerelease(current.prerelease, latest.prerelease);
 }
 
-export async function checkForUpdate(options: {
-  currentVersion: string;
-  manifestUrl: string;
-  allowedReleaseUrlPrefix: string;
-}): Promise<UpdateInfo | null> {
+export async function checkForUpdate(
+  options: UpdateCheckOptions,
+): Promise<UpdateInfo | null> {
+  const outcome = await checkForUpdateResult(options);
+  return outcome.status === "available" ? outcome.update : null;
+}
+
+export async function checkForUpdateResult(
+  options: UpdateCheckOptions,
+): Promise<UpdateCheckOutcome> {
   try {
     const response = await fetch(options.manifestUrl, {
       method: "GET",
     });
 
     if (!response.ok) {
-      return null;
+      return { status: "failed" };
     }
 
     const payload: unknown = await response.json();
@@ -67,7 +83,7 @@ export async function checkForUpdate(options: {
       validateGitHubRelease(payload, options.allowedReleaseUrlPrefix);
 
     if (manifest === null) {
-      return null;
+      return { status: "failed" };
     }
 
     const comparison = compareSemverLike(
@@ -75,10 +91,16 @@ export async function checkForUpdate(options: {
       manifest.latestVersion,
     );
 
-    return comparison === -1 ? manifest : null;
+    if (comparison === null) {
+      return { status: "failed" };
+    }
+
+    return comparison === -1
+      ? { status: "available", update: manifest }
+      : { status: "up-to-date" };
   } catch (error) {
     console.warn("[update-check] failed", error);
-    return null;
+    return { status: "failed" };
   }
 }
 

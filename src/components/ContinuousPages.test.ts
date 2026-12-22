@@ -53,6 +53,8 @@ function settingsProps(language: LanguageCode): ComponentProps<typeof SettingsPl
     language,
     listeningSkyKey: null,
     listeningShortcutAction: null,
+    manualUpdateCheckStatus: "idle",
+    onCheckForUpdates: vi.fn(),
     onShortcutNoticeClear: vi.fn(),
     onAccentColorChange: vi.fn(),
     onAccentColorReset: vi.fn(),
@@ -70,6 +72,7 @@ function settingsProps(language: LanguageCode): ComponentProps<typeof SettingsPl
     playbackShortcuts: defaultPlaybackShortcuts,
     shortcutNotice: {},
     text: uiText[language].settings,
+    updateAvailableVersion: null,
   };
 }
 
@@ -128,6 +131,26 @@ describe.each<LanguageCode>(["zh-CN", "en-US"])("continuous pages (%s)", (langua
     expect(markup).toContain(text.settings.experimentalInputWarning);
     expect(markup).toContain(text.settings.keyboardShortcutWarning);
     expect(markup.match(/class="key-binding-card"/g)).toHaveLength(15);
+  });
+
+  it("shows manual update-check progress and results", () => {
+    const checking = renderToStaticMarkup(createElement(SettingsPlaceholder, {
+      ...settingsProps(language),
+      manualUpdateCheckStatus: "checking",
+    }));
+    expect(checking).toContain(text.settings.checkingForUpdates);
+    expect(checking).toContain('aria-busy="true"');
+    expect(checking).toContain('disabled=""');
+
+    const available = renderToStaticMarkup(createElement(SettingsPlaceholder, {
+      ...settingsProps(language),
+      manualUpdateCheckStatus: "available",
+      updateAvailableVersion: "0.9.2",
+    }));
+    expect(available).toContain('role="status"');
+    expect(available).toContain(
+      text.settings.updateCheckAvailable.replace("{version}", "0.9.2"),
+    );
   });
 
   it("retains listening feedback, shortcut validation, and reset controls", () => {

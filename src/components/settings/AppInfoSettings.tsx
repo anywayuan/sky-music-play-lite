@@ -1,22 +1,42 @@
 // SPDX-FileCopyrightText: 2026 Whitewind0987 and contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, LoaderCircle, RefreshCw } from "lucide-react";
+import type { ManualUpdateCheckStatus } from "../../hooks/useUpdateCheck";
 import type { UiText } from "../../i18n/uiText";
 import type { AppRuntimeInfo } from "../../lib/tauriApi";
 import { PanelHeader } from "../PanelHeader";
 
 type AppInfoSettingsProps = {
   appRuntimeInfo: AppRuntimeInfo | null;
+  manualUpdateCheckStatus: ManualUpdateCheckStatus;
+  onCheckForUpdates: () => void;
   onOpenLogDirectory: () => void;
   text: UiText["settings"];
+  updateAvailableVersion: string | null;
 };
 
 export function AppInfoSettings({
   appRuntimeInfo,
+  manualUpdateCheckStatus,
+  onCheckForUpdates,
   onOpenLogDirectory,
   text,
+  updateAvailableVersion,
 }: AppInfoSettingsProps) {
+  const isCheckingUpdate = manualUpdateCheckStatus === "checking";
+  const updateCheckMessage = getUpdateCheckMessage(
+    manualUpdateCheckStatus,
+    text,
+    updateAvailableVersion,
+  );
+  const updateCheckStatusClass =
+    manualUpdateCheckStatus === "failed"
+      ? " is-error"
+      : manualUpdateCheckStatus === "available"
+        ? " is-available"
+        : "";
+
   return (
     <article className="panel settings-panel settings-app-info-panel">
       <PanelHeader
@@ -43,9 +63,63 @@ export function AppInfoSettings({
             {formatAppVersion(appRuntimeInfo?.version)}
           </span>
         </div>
+        <button
+          className="settings-plain-row settings-plain-row-action"
+          type="button"
+          disabled={isCheckingUpdate}
+          aria-busy={isCheckingUpdate}
+          onClick={onCheckForUpdates}
+        >
+          <span>{text.checkForUpdates}</span>
+          {isCheckingUpdate ? (
+            <LoaderCircle
+              className="settings-row-chevron motion-safe:animate-spin"
+              aria-hidden="true"
+            />
+          ) : (
+            <RefreshCw
+              className="settings-row-chevron"
+              aria-hidden="true"
+            />
+          )}
+        </button>
       </div>
+      <p
+        className={`settings-update-status${updateCheckStatusClass}`}
+        role="status"
+        aria-live="polite"
+      >
+        {updateCheckMessage}
+      </p>
     </article>
   );
+}
+
+function getUpdateCheckMessage(
+  status: ManualUpdateCheckStatus,
+  text: UiText["settings"],
+  updateAvailableVersion: string | null,
+) {
+  if (status === "checking") {
+    return text.checkingForUpdates;
+  }
+
+  if (status === "up-to-date") {
+    return text.updateCheckUpToDate;
+  }
+
+  if (status === "failed") {
+    return text.updateCheckFailed;
+  }
+
+  if (status === "available" && updateAvailableVersion !== null) {
+    return text.updateCheckAvailable.replace(
+      "{version}",
+      updateAvailableVersion,
+    );
+  }
+
+  return "";
 }
 
 function formatAppVersion(version: string | undefined) {
