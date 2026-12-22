@@ -749,6 +749,8 @@ export const uiText = {
       updateCheckUpToDate: "当前已是最新版本。",
       updateCheckFailed: "检查更新失败，请稍后重试。",
       updateCheckAvailable: "发现新版本 v{version}。",
+      updateCheckDiagnostics: "诊断信息：{diagnostic}",
+      openReleasesPage: "打开发布页",
       language: "语言",
       confirmBeforeExit: "退出应用前确认",
       confirmBeforeExitDescription: "关闭应用时显示确认提示",
@@ -1659,6 +1661,8 @@ export const uiText = {
       updateCheckUpToDate: "You are up to date.",
       updateCheckFailed: "Failed to check for updates. Please try again later.",
       updateCheckAvailable: "New version available: v{version}.",
+      updateCheckDiagnostics: "Diagnostics: {diagnostic}",
+      openReleasesPage: "Open releases page",
       language: "Language",
       confirmBeforeExit: "Confirm before exiting",
       confirmBeforeExitDescription:

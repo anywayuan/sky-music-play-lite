@@ -3211,6 +3211,45 @@ body {
   color: var(--app-danger-text);
 }
 
+.settings-update-recovery {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.settings-update-diagnostics {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--app-label-tertiary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.settings-update-release-link {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 2px;
+  color: var(--app-accent-text);
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.settings-update-release-link:hover {
+  color: var(--app-label);
+}
+
+.settings-update-release-link:focus-visible {
+  outline: 2px solid var(--app-accent-focus);
+  outline-offset: 2px;
+}
+
 .fake-select,
 .fake-segment,
 .fake-link {

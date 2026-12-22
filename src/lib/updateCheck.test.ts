@@ -4,6 +4,7 @@ import {
   checkForUpdate,
   checkForUpdateResult,
   compareSemverLike,
+  formatUpdateCheckFailureDiagnostics,
 } from "./updateCheck";
 
 vi.mock("@tauri-apps/plugin-http", () => ({
@@ -271,6 +272,7 @@ describe("checkForUpdateResult", () => {
   it("returns a failed outcome when the feed request fails", async () => {
     mockedFetch.mockResolvedValue({
       ok: false,
+      status: 500,
       json: async () => ({}),
     } as Response);
 
@@ -280,7 +282,81 @@ describe("checkForUpdateResult", () => {
         manifestUrl: "https://example.test/latest.json",
         allowedReleaseUrlPrefix,
       }),
-    ).resolves.toEqual({ status: "failed" });
+    ).resolves.toEqual({
+      failures: [{ code: "http_error", stage: "api", status: 500 }],
+      status: "failed",
+    });
+  });
+
+  it("records a timeout and still tries the public release redirect", async () => {
+    mockedFetch.mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            const error = new Error("aborted");
+            error.name = "AbortError";
+            reject(error);
+          });
+        }),
+    );
+    mockedFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      json: async () => ({}),
+    } as Response);
+
+    await expect(
+      checkForUpdateResult({
+        allowedReleaseUrlPrefix,
+        currentVersion: "0.1.2",
+        manifestUrl: "https://api.github.com/repos/anywayuan/sky-music-play-lite/releases/latest",
+        releaseRedirectUrl:
+          "https://github.com/anywayuan/sky-music-play-lite/releases/latest",
+        requestTimeoutMs: 10,
+      }),
+    ).resolves.toEqual({
+      failures: [
+        { code: "timeout", stage: "api" },
+        { code: "http_error", stage: "release-page", status: 503 },
+      ],
+      status: "failed",
+    });
+  });
+
+  it("distinguishes malformed JSON from interrupted response bodies", async () => {
+    mockedFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => {
+        throw new SyntaxError("invalid JSON");
+      },
+    } as unknown as Response);
+    await expect(
+      checkForUpdateResult({
+        currentVersion: "0.1.2",
+        manifestUrl: "https://example.test/latest.json",
+        allowedReleaseUrlPrefix,
+      }),
+    ).resolves.toEqual({
+      failures: [{ code: "invalid_response", stage: "api" }],
+      status: "failed",
+    });
+
+    mockedFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => {
+        throw new TypeError("connection terminated");
+      },
+    } as unknown as Response);
+    await expect(
+      checkForUpdateResult({
+        currentVersion: "0.1.2",
+        manifestUrl: "https://example.test/latest.json",
+        allowedReleaseUrlPrefix,
+      }),
+    ).resolves.toEqual({
+      failures: [{ code: "network_error", stage: "api" }],
+      status: "failed",
+    });
   });
 
   it("falls back to the public release redirect when the API request is rate limited", async () => {
@@ -351,6 +427,22 @@ describe("checkForUpdateResult", () => {
         releaseRedirectUrl:
           "https://github.com/anywayuan/sky-music-play-lite/releases/latest",
       }),
-    ).resolves.toEqual({ status: "failed" });
+    ).resolves.toEqual({
+      failures: [
+        { code: "rate_limited", stage: "api", status: 403 },
+        { code: "invalid_response", stage: "release-page" },
+      ],
+      status: "failed",
+    });
+  });
+
+  it("formats failure diagnostics for the UI and logs", () => {
+    expect(
+      formatUpdateCheckFailureDiagnostics([
+        { code: "rate_limited", stage: "api", status: 403 },
+        { code: "timeout", stage: "release-page" },
+      ]),
+    ).toBe("api:rate_limited (HTTP 403); release-page:timeout");
+    expect(formatUpdateCheckFailureDiagnostics([])).toBe("unknown");
   });
 });

@@ -18,22 +18,48 @@ export type UpdateInfo = {
   updateKind: UpdateKind;
 };
 
+export type UpdateCheckFailureStage = "app" | "api" | "release-page";
+export type UpdateCheckFailureCode =
+  | "rate_limited"
+  | "not_found"
+  | "http_error"
+  | "timeout"
+  | "network_error"
+  | "invalid_response"
+  | "invalid_version"
+  | "unexpected";
+
+export type UpdateCheckFailure = {
+  code: UpdateCheckFailureCode;
+  stage: UpdateCheckFailureStage;
+  status?: number;
+};
+
 export type UpdateCheckOutcome =
   | { status: "available"; update: UpdateInfo }
   | { status: "up-to-date" }
-  | { status: "failed" };
+  | { status: "failed"; failures: UpdateCheckFailure[] };
 
 type UpdateCheckOptions = {
   currentVersion: string;
   manifestUrl: string;
   allowedReleaseUrlPrefix: string;
   releaseRedirectUrl?: string;
+  requestTimeoutMs?: number;
 };
+
+type UpdateAttemptResult =
+  | { failure?: undefined; outcome: UpdateCheckOutcome }
+  | { failure: UpdateCheckFailure; outcome?: undefined };
 
 type ParsedVersion = {
   core: [number, number, number];
   prerelease: string[] | null;
 };
+
+export const defaultUpdateRequestTimeoutMs = 8000;
+
+class UpdateRequestTimeoutError extends Error {}
 
 export function compareSemverLike(
   currentVersion: string,
@@ -69,105 +95,235 @@ export async function checkForUpdate(
 export async function checkForUpdateResult(
   options: UpdateCheckOptions,
 ): Promise<UpdateCheckOutcome> {
-  const manifestOutcome = await fetchManifestUpdateOutcome(
+  const manifestAttempt = await fetchManifestUpdateAttempt(
     options.manifestUrl,
     options,
   );
 
-  if (manifestOutcome !== null) {
-    return manifestOutcome;
+  if (manifestAttempt.outcome !== undefined) {
+    return manifestAttempt.outcome;
   }
+
+  const failures: UpdateCheckFailure[] = [manifestAttempt.failure];
 
   if (options.releaseRedirectUrl !== undefined) {
-    const redirectOutcome = await fetchReleaseRedirectOutcome(options);
+    const redirectAttempt = await fetchReleaseRedirectAttempt(options);
 
-    if (redirectOutcome !== null) {
-      return redirectOutcome;
+    if (redirectAttempt.outcome !== undefined) {
+      return redirectAttempt.outcome;
     }
+
+    failures.push(redirectAttempt.failure);
   }
 
-  return { status: "failed" };
+  return { status: "failed", failures };
 }
 
-async function fetchManifestUpdateOutcome(
+export function formatUpdateCheckFailureDiagnostics(
+  failures: UpdateCheckFailure[],
+): string {
+  if (failures.length === 0) {
+    return "unknown";
+  }
+
+  return failures
+    .map(({ code, stage, status }) => {
+      const statusSuffix =
+        status === undefined ? "" : ` (HTTP ${status})`;
+      return `${stage}:${code}${statusSuffix}`;
+    })
+    .join("; ");
+}
+
+async function fetchManifestUpdateAttempt(
   manifestUrl: string,
   options: UpdateCheckOptions,
-): Promise<UpdateCheckOutcome | null> {
+): Promise<UpdateAttemptResult> {
   try {
-    const response = await fetch(manifestUrl, {
-      method: "GET",
-    });
+    return await runWithRequestTimeout(
+      options.requestTimeoutMs ?? defaultUpdateRequestTimeoutMs,
+      async (signal) => {
+        const response = await fetch(manifestUrl, {
+          method: "GET",
+          signal,
+        });
 
-    if (!response.ok) {
-      return null;
-    }
+        if (!response.ok) {
+          return createHttpFailure("api", response.status);
+        }
 
-    const payload: unknown = await response.json();
-    const manifest =
-      validateUpdateManifest(payload, options.allowedReleaseUrlPrefix) ??
-      validateGitHubRelease(payload, options.allowedReleaseUrlPrefix);
+        let payload: unknown;
+        try {
+          payload = await response.json();
+        } catch (error) {
+          if (signal.aborted || !(error instanceof SyntaxError)) {
+            throw error;
+          }
 
-    if (manifest === null) {
-      return null;
-    }
+          console.warn("[update-check] response parse failed", error);
+          return createAttemptFailure("api", "invalid_response");
+        }
 
-    return getUpdateOutcome(options.currentVersion, manifest);
+        try {
+          const manifest =
+            validateUpdateManifest(payload, options.allowedReleaseUrlPrefix) ??
+            validateGitHubRelease(payload, options.allowedReleaseUrlPrefix);
+
+          if (manifest === null) {
+            return createAttemptFailure("api", "invalid_response");
+          }
+
+          return getUpdateAttemptResult("api", options.currentVersion, manifest);
+        } catch (error) {
+          console.warn("[update-check] validation failed", error);
+          return createAttemptFailure("api", "invalid_response");
+        }
+      },
+    );
   } catch (error) {
     console.warn("[update-check] failed", error);
-    return null;
+    return createAttemptFailure("api", getRequestFailureCode(error));
   }
 }
 
-async function fetchReleaseRedirectOutcome(
+async function fetchReleaseRedirectAttempt(
   options: UpdateCheckOptions,
-): Promise<UpdateCheckOutcome | null> {
-  if (options.releaseRedirectUrl === undefined) {
-    return null;
+): Promise<UpdateAttemptResult> {
+  const releaseRedirectUrl = options.releaseRedirectUrl;
+
+  if (releaseRedirectUrl === undefined) {
+    return createAttemptFailure("release-page", "unexpected");
   }
 
   try {
-    // The unauthenticated GitHub API is rate limited per egress IP. The public
-    // release redirect has no API quota and resolves to the latest tag URL.
-    const response = await fetch(options.releaseRedirectUrl, {
-      method: "HEAD",
-    });
+    return await runWithRequestTimeout(
+      options.requestTimeoutMs ?? defaultUpdateRequestTimeoutMs,
+      async (signal) => {
+        // The unauthenticated GitHub API is rate limited per egress IP. The
+        // public release redirect has no API quota and resolves to the latest
+        // tag URL.
+        const response = await fetch(releaseRedirectUrl, {
+          method: "HEAD",
+          signal,
+        });
 
-    if (!response.ok) {
-      return null;
-    }
+        if (!response.ok) {
+          return createHttpFailure("release-page", response.status);
+        }
 
-    const manifest = validateReleaseRedirect(
-      response.url,
-      options.allowedReleaseUrlPrefix,
+        const manifest = validateReleaseRedirect(
+          response.url,
+          options.allowedReleaseUrlPrefix,
+        );
+
+        if (manifest === null) {
+          return createAttemptFailure("release-page", "invalid_response");
+        }
+
+        return getUpdateAttemptResult(
+          "release-page",
+          options.currentVersion,
+          manifest,
+        );
+      },
     );
-
-    if (manifest === null) {
-      return null;
-    }
-
-    return getUpdateOutcome(options.currentVersion, manifest);
   } catch (error) {
     console.warn("[update-check] release redirect failed", error);
-    return null;
+    return createAttemptFailure(
+      "release-page",
+      getRequestFailureCode(error),
+    );
   }
 }
 
-function getUpdateOutcome(
+function getUpdateAttemptResult(
+  stage: UpdateCheckFailureStage,
   currentVersion: string,
   manifest: UpdateInfo,
-): UpdateCheckOutcome | null {
+): UpdateAttemptResult {
   const comparison = compareSemverLike(
     currentVersion,
     manifest.latestVersion,
   );
 
   if (comparison === null) {
-    return null;
+    return createAttemptFailure(stage, "invalid_version");
   }
 
-  return comparison === -1
-    ? { status: "available", update: manifest }
-    : { status: "up-to-date" };
+  return {
+    outcome:
+      comparison === -1
+        ? { status: "available", update: manifest }
+        : { status: "up-to-date" },
+  };
+}
+
+async function runWithRequestTimeout<T>(
+  timeoutMs: number,
+  request: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  let didTimeout = false;
+  const timeout = setTimeout(() => {
+    didTimeout = true;
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    return await request(controller.signal);
+  } catch (error) {
+    if (didTimeout) {
+      throw new UpdateRequestTimeoutError();
+    }
+
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function getRequestFailureCode(
+  error: unknown,
+): UpdateCheckFailureCode {
+  if (error instanceof UpdateRequestTimeoutError) {
+    return "timeout";
+  }
+
+  if (
+    error instanceof Error &&
+    (error.name === "AbortError" || error.name === "TimeoutError")
+  ) {
+    return "timeout";
+  }
+
+  return "network_error";
+}
+
+function createHttpFailure(
+  stage: UpdateCheckFailureStage,
+  status: number,
+): UpdateAttemptResult {
+  const code: UpdateCheckFailureCode =
+    status === 403 || status === 429
+      ? "rate_limited"
+      : status === 404
+        ? "not_found"
+        : "http_error";
+
+  return {
+    failure: {
+      code,
+      stage,
+      ...(typeof status === "number" && status > 0 ? { status } : {}),
+    },
+  };
+}
+
+function createAttemptFailure(
+  stage: UpdateCheckFailureStage,
+  code: UpdateCheckFailureCode,
+): UpdateAttemptResult {
+  return { failure: { code, stage } };
 }
 
 function validateReleaseRedirect(

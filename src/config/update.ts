@@ -7,6 +7,9 @@ export const UPDATE_MANIFEST_URL =
 export const UPDATE_RELEASE_REDIRECT_URL =
   "https://github.com/anywayuan/sky-music-play-lite/releases/latest";
 
+export const RELEASES_PAGE_URL =
+  "https://github.com/anywayuan/sky-music-play-lite/releases";
+
 export const ALLOWED_RELEASE_URL_PREFIX =
   "https://github.com/anywayuan/sky-music-play-lite/releases";
 

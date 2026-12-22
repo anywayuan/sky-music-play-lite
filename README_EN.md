@@ -159,6 +159,15 @@ Build the Windows application:
 npm run tauri build
 ```
 
+Prepare a release (example version 0.9.5):
+
+```bash
+npm run release:prepare -- 0.9.5
+npm run release:verify -- --tag v0.9.5
+```
+
+`release:prepare` synchronizes version numbers and updates installer names in the release notes; the release-notes body still needs to describe the release. `release:verify` checks the version fields and installer names, and also verifies the tag when `--tag` is provided.
+
 ## 丨Issue Reporting
 
 If you encounter a bug, compatibility issue, or other unexpected behavior, please submit a report through [GitHub Issues](https://github.com/anywayuan/sky-music-play-lite/issues).

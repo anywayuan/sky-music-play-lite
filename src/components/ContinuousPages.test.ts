@@ -53,8 +53,10 @@ function settingsProps(language: LanguageCode): ComponentProps<typeof SettingsPl
     language,
     listeningSkyKey: null,
     listeningShortcutAction: null,
+    manualUpdateCheckFailure: null,
     manualUpdateCheckStatus: "idle",
     onCheckForUpdates: vi.fn(),
+    onOpenReleasesPage: vi.fn(),
     onShortcutNoticeClear: vi.fn(),
     onAccentColorChange: vi.fn(),
     onAccentColorReset: vi.fn(),
@@ -171,6 +173,23 @@ describe.each<LanguageCode>(["zh-CN", "en-US"])("continuous pages (%s)", (langua
     expect(available).toContain(
       text.settings.updateCheckAvailable.replace("{version}", "0.9.2"),
     );
+
+    const failed = renderToStaticMarkup(createElement(SettingsPlaceholder, {
+      ...settingsProps(language),
+      manualUpdateCheckFailure: [
+        { code: "rate_limited", stage: "api", status: 403 },
+        { code: "timeout", stage: "release-page" },
+      ],
+      manualUpdateCheckStatus: "failed",
+    }));
+    expect(failed).toContain(text.settings.updateCheckFailed);
+    expect(failed).toContain(
+      text.settings.updateCheckDiagnostics.replace(
+        "{diagnostic}",
+        "api:rate_limited (HTTP 403); release-page:timeout",
+      ),
+    );
+    expect(failed).toContain(text.settings.openReleasesPage);
   });
 
   it("retains listening feedback, shortcut validation, and reset controls", () => {

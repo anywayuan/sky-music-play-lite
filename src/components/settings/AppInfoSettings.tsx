@@ -4,13 +4,19 @@
 import { ChevronRight, LoaderCircle, RefreshCw } from "lucide-react";
 import type { ManualUpdateCheckStatus } from "../../hooks/useUpdateCheck";
 import type { UiText } from "../../i18n/uiText";
+import {
+  formatUpdateCheckFailureDiagnostics,
+  type UpdateCheckFailure,
+} from "../../lib/updateCheck";
 import type { AppRuntimeInfo } from "../../lib/tauriApi";
 import { PanelHeader } from "../PanelHeader";
 
 type AppInfoSettingsProps = {
   appRuntimeInfo: AppRuntimeInfo | null;
+  manualUpdateCheckFailure: UpdateCheckFailure[] | null;
   manualUpdateCheckStatus: ManualUpdateCheckStatus;
   onCheckForUpdates: () => void;
+  onOpenReleasesPage: () => void;
   onOpenLogDirectory: () => void;
   text: UiText["settings"];
   updateAvailableVersion: string | null;
@@ -18,8 +24,10 @@ type AppInfoSettingsProps = {
 
 export function AppInfoSettings({
   appRuntimeInfo,
+  manualUpdateCheckFailure,
   manualUpdateCheckStatus,
   onCheckForUpdates,
+  onOpenReleasesPage,
   onOpenLogDirectory,
   text,
   updateAvailableVersion,
@@ -36,6 +44,11 @@ export function AppInfoSettings({
       : manualUpdateCheckStatus === "available"
         ? " is-available"
         : "";
+  const failureDiagnostics =
+    manualUpdateCheckStatus === "failed" &&
+    manualUpdateCheckFailure !== null
+      ? formatUpdateCheckFailureDiagnostics(manualUpdateCheckFailure)
+      : null;
 
   return (
     <article className="panel settings-panel settings-app-info-panel">
@@ -84,13 +97,32 @@ export function AppInfoSettings({
           )}
         </button>
       </div>
-      <p
-        className={`settings-update-status${updateCheckStatusClass}`}
-        role="status"
-        aria-live="polite"
-      >
-        {updateCheckMessage}
-      </p>
+      <div className="settings-update-recovery">
+        <p
+          className={`settings-update-status${updateCheckStatusClass}`}
+          role="status"
+          aria-live="polite"
+        >
+          {updateCheckMessage}
+          {failureDiagnostics !== null ? (
+            <span className="settings-update-diagnostics">
+              {text.updateCheckDiagnostics.replace(
+                "{diagnostic}",
+                failureDiagnostics,
+              )}
+            </span>
+          ) : null}
+        </p>
+        {manualUpdateCheckStatus === "failed" ? (
+          <button
+            className="settings-update-release-link"
+            type="button"
+            onClick={onOpenReleasesPage}
+          >
+            {text.openReleasesPage}
+          </button>
+        ) : null}
+      </div>
     </article>
   );
 }

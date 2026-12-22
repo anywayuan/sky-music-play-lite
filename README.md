@@ -157,6 +157,15 @@ cd ..
 npm run tauri build
 ```
 
+准备发布版本（示例版本号为 0.9.5）：
+
+```bash
+npm run release:prepare -- 0.9.5
+npm run release:verify -- --tag v0.9.5
+```
+
+`release:prepare` 会同步各处的版本号并更新发布说明中的安装包文件名；发布说明正文仍需按本次改动填写。`release:verify` 会检查所有版本字段与发布包名称，传入 `--tag` 时还会校验标签是否一致。
+
 代码分层、目录职责和二次开发落点见 [架构说明](./docs/architecture.md)。
 
 ## 丨问题反馈

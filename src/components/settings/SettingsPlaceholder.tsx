@@ -11,6 +11,7 @@ import {
   getShortcutRecordingDecision,
   resolvePlaybackShortcutRecordingOutcome,
 } from "../../lib/playbackShortcuts";
+import type { UpdateCheckFailure } from "../../lib/updateCheck";
 import type { AppRuntimeInfo } from "../../lib/tauriApi";
 import type { UiScale } from "../../lib/uiScale";
 import type { ThemeMode } from "../../lib/themeMode";
@@ -37,8 +38,10 @@ type SettingsPlaceholderProps = {
   language: LanguageCode;
   listeningSkyKey: SkyKeyName | null;
   listeningShortcutAction: PlaybackShortcutAction | null;
+  manualUpdateCheckFailure: UpdateCheckFailure[] | null;
   manualUpdateCheckStatus: ManualUpdateCheckStatus;
   onCheckForUpdates: () => void;
+  onOpenReleasesPage: () => void;
   onShortcutNoticeClear: (action?: PlaybackShortcutAction) => void;
   onAccentColorChange: (accentColor: string) => void;
   onAccentColorReset: () => void;
@@ -75,8 +78,10 @@ export function SettingsPlaceholder({
   language,
   listeningSkyKey,
   listeningShortcutAction,
+  manualUpdateCheckFailure,
   manualUpdateCheckStatus,
   onCheckForUpdates,
+  onOpenReleasesPage,
   onShortcutNoticeClear,
   onAccentColorChange,
   onAccentColorReset,
@@ -299,8 +304,10 @@ export function SettingsPlaceholder({
       />
       <AppInfoSettings
         appRuntimeInfo={appRuntimeInfo}
+        manualUpdateCheckFailure={manualUpdateCheckFailure}
         manualUpdateCheckStatus={manualUpdateCheckStatus}
         onCheckForUpdates={onCheckForUpdates}
+        onOpenReleasesPage={onOpenReleasesPage}
         onOpenLogDirectory={onOpenLogDirectory}
         text={text}
         updateAvailableVersion={updateAvailableVersion}

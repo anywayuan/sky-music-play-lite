@@ -3,15 +3,17 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useRef, useState } from "react";
 import {
   ALLOWED_RELEASE_URL_PREFIX,
+  RELEASES_PAGE_URL,
   UPDATE_MANIFEST_URL,
   UPDATE_RELEASE_REDIRECT_URL,
 } from "../config/update";
 import {
-  checkForUpdate,
   checkForUpdateResult,
+  type UpdateCheckFailure,
   type UpdateInfo,
 } from "../lib/updateCheck";
 import { ignoreUpdate, isUpdateIgnored } from "../lib/updateIgnore";
+import type { AppLogLevel } from "../lib/tauriApi";
 
 export type ManualUpdateCheckStatus =
   | "idle"
@@ -20,11 +22,25 @@ export type ManualUpdateCheckStatus =
   | "up-to-date"
   | "failed";
 
-export function useUpdateCheck() {
+type AppendUpdateLog = (entry: {
+  details?: unknown;
+  level?: AppLogLevel;
+  message: string;
+  source?: string;
+}) => void;
+
+export function useUpdateCheck({
+  appendDetailedLog,
+}: {
+  appendDetailedLog?: AppendUpdateLog;
+} = {}) {
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
   const [manualUpdateCheckStatus, setManualUpdateCheckStatus] =
     useState<ManualUpdateCheckStatus>("idle");
+  const [manualUpdateCheckFailure, setManualUpdateCheckFailure] = useState<
+    UpdateCheckFailure[] | null
+  >(null);
   const isManualUpdateCheckInFlightRef = useRef(false);
 
   useEffect(() => {
@@ -33,22 +49,40 @@ export function useUpdateCheck() {
     async function loadUpdateInfo() {
       try {
         const currentVersion = await getVersion();
-        const nextUpdateInfo = await checkForUpdate({
+        const result = await checkForUpdateResult({
           allowedReleaseUrlPrefix: ALLOWED_RELEASE_URL_PREFIX,
           currentVersion,
           manifestUrl: UPDATE_MANIFEST_URL,
           releaseRedirectUrl: UPDATE_RELEASE_REDIRECT_URL,
         });
 
-        if (
-          !isCancelled &&
-          nextUpdateInfo !== null &&
-          !isUpdateIgnored(nextUpdateInfo)
-        ) {
-          setUpdateInfo(nextUpdateInfo);
+        if (isCancelled) {
+          return;
+        }
+
+        if (result.status === "available" && !isUpdateIgnored(result.update)) {
+          setUpdateInfo(result.update);
+        } else if (result.status === "failed") {
+          appendDetailedLog?.({
+            details: { failures: result.failures },
+            level: "warn",
+            message: "Startup update check failed",
+            source: "update-check",
+          });
         }
       } catch (error) {
         console.warn("[update-check] startup check failed", error);
+        if (!isCancelled) {
+          appendDetailedLog?.({
+            details: {
+              error: String(error),
+              failures: [{ code: "unexpected", stage: "app" }],
+            },
+            level: "warn",
+            message: "Startup update check failed",
+            source: "update-check",
+          });
+        }
       }
     }
 
@@ -57,7 +91,7 @@ export function useUpdateCheck() {
     return () => {
       isCancelled = true;
     };
-  }, []);
+  }, [appendDetailedLog]);
 
   async function checkForUpdates() {
     if (isManualUpdateCheckInFlightRef.current) {
@@ -66,6 +100,7 @@ export function useUpdateCheck() {
 
     isManualUpdateCheckInFlightRef.current = true;
     setManualUpdateCheckStatus("checking");
+    setManualUpdateCheckFailure(null);
 
     try {
       const currentVersion = await getVersion();
@@ -80,15 +115,36 @@ export function useUpdateCheck() {
         setUpdateInfo(result.update);
         setIsUpdateDialogOpen(true);
         setManualUpdateCheckStatus("available");
+        setManualUpdateCheckFailure(null);
       } else if (result.status === "up-to-date") {
         setUpdateInfo(null);
         setManualUpdateCheckStatus("up-to-date");
+        setManualUpdateCheckFailure(null);
       } else {
         setManualUpdateCheckStatus("failed");
+        setManualUpdateCheckFailure(result.failures);
+        appendDetailedLog?.({
+          details: { failures: result.failures },
+          level: "warn",
+          message: "Manual update check failed",
+          source: "update-check",
+        });
       }
     } catch (error) {
       console.warn("[update-check] manual check failed", error);
       setManualUpdateCheckStatus("failed");
+      setManualUpdateCheckFailure([
+        { code: "unexpected", stage: "app" },
+      ]);
+      appendDetailedLog?.({
+        details: {
+          error: String(error),
+          failures: [{ code: "unexpected", stage: "app" }],
+        },
+        level: "warn",
+        message: "Manual update check failed",
+        source: "update-check",
+      });
     } finally {
       isManualUpdateCheckInFlightRef.current = false;
     }
@@ -116,6 +172,20 @@ export function useUpdateCheck() {
     }
   }
 
+  async function openReleasesPage() {
+    try {
+      await openUrl(RELEASES_PAGE_URL);
+    } catch (error) {
+      console.warn("Failed to open releases page.", error);
+      appendDetailedLog?.({
+        details: { error: String(error) },
+        level: "warn",
+        message: "Failed to open releases page",
+        source: "update-check",
+      });
+    }
+  }
+
   function ignoreCurrentUpdate() {
     if (updateInfo === null || updateInfo.updateKind !== "alpha") {
       return;
@@ -131,9 +201,11 @@ export function useUpdateCheck() {
     closeUpdateDialog,
     ignoreCurrentUpdate,
     isUpdateDialogOpen,
+    manualUpdateCheckFailure,
     manualUpdateCheckStatus,
     openUpdateDialog,
     openUpdateReleasePage,
+    openReleasesPage,
     updateInfo,
   };
 }

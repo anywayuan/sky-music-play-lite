@@ -62,24 +62,8 @@ jobs:
         shell: pwsh
         run: |
           $packageVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $tauriVersion = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          $cargoVersionMatch = Select-String -Path src-tauri/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
-
-          if ($null -eq $cargoVersionMatch) {
-            throw "Could not read the package version from src-tauri/Cargo.toml."
-          }
-
-          $cargoVersion = $cargoVersionMatch.Matches[0].Groups[1].Value
-          $expectedTag = "v$packageVersion"
-
-          if ("${{ github.ref_name }}" -ne $expectedTag) {
-            throw "Tag ${{ github.ref_name }} does not match package version $packageVersion."
-          }
-
-          if ($tauriVersion -ne $packageVersion -or $cargoVersion -ne $packageVersion) {
-            throw "Version mismatch: package.json=$packageVersion, tauri.conf.json=$tauriVersion, Cargo.toml=$cargoVersion."
-          }
-
+          node scripts/release-version.mjs verify --tag "${{ github.ref_name }}"
+          if ($LASTEXITCODE -ne 0) { throw "Release metadata verification failed." }
           "version=$packageVersion" >> $env:GITHUB_OUTPUT
 
       - name: Frontend tests

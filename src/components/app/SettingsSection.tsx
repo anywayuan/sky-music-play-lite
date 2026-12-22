@@ -85,8 +85,10 @@ export function SettingsSection({
       language={language}
       listeningSkyKey={keyMappingController.listeningSkyKey}
       listeningShortcutAction={playbackShortcutsController.recordingAction}
+      manualUpdateCheckFailure={updateCheck.manualUpdateCheckFailure}
       manualUpdateCheckStatus={updateCheck.manualUpdateCheckStatus}
       onCheckForUpdates={() => void updateCheck.checkForUpdates()}
+      onOpenReleasesPage={() => void updateCheck.openReleasesPage()}
       onKeyMappingListenStart={keyMappingController.handleStartKeyMappingListen}
       onConfirmBeforeExitChange={onConfirmBeforeExitChange}
       onAccentColorChange={accentColor.setAccentColor}

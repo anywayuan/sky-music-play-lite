@@ -91,9 +91,11 @@ function App() {
     message: string;
   } | null>(null);
   const [isAppNoticeOpen, setIsAppNoticeOpen] = useState(false);
-  const updateCheck = useUpdateCheck();
   const text = uiText[language];
   const appFileLogger = useAppFileLogger(language);
+  const updateCheck = useUpdateCheck({
+    appendDetailedLog: appFileLogger.appendDetailedLog,
+  });
   const themeMode = useThemeMode();
   const accentColor = useAccentColor(themeMode.resolvedTheme);
   const uiScale = useUiScale();
