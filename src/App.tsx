@@ -33,6 +33,7 @@ import { UpdateDialog } from "./components/UpdateDialog";
 import { USER_MANUAL_URL } from "./config/update";
 import { useAccentColor } from "./hooks/useAccentColor";
 import { useUiScale } from "./hooks/useUiScale";
+import { useThemeMode } from "./hooks/useThemeMode";
 import { useAppFileLogger } from "./hooks/useAppFileLogger";
 import { useAppExitFlow } from "./hooks/useAppExitFlow";
 import { useAppPersistence } from "./hooks/useAppPersistence";
@@ -93,7 +94,8 @@ function App() {
   const updateCheck = useUpdateCheck();
   const text = uiText[language];
   const appFileLogger = useAppFileLogger(language);
-  const accentColor = useAccentColor();
+  const themeMode = useThemeMode();
+  const accentColor = useAccentColor(themeMode.resolvedTheme);
   const uiScale = useUiScale();
   const appendDetailedLogRef = useRef(appFileLogger.appendDetailedLog);
   const missingLocalSongsRemovedRef = useRef<
@@ -276,6 +278,7 @@ function App() {
     previewAudio: previewPlayback.previewAudio,
     applyPlaybackShortcuts: playbackShortcutsController.setPlaybackShortcuts,
     applyScoreLibrary: scoreLibrary.applyScoreLibrary,
+    applyThemeMode: themeMode.applyPersistedThemeMode,
     applyUiScale: uiScale.applyPersistedUiScale,
     applyV1ToV2UpgradePreferences:
       v1ToV2UpgradePreferences.applyPersistedPreferences,
@@ -308,6 +311,7 @@ function App() {
       experimentalInput.targetWindowCompatibilityProfile,
     targetWindowKeyHoldMs: experimentalInput.targetWindowKeyHoldMs,
     targetWindowMessageMethod: experimentalInput.targetWindowMessageMethod,
+    themeMode: themeMode.themeMode,
     text: text.logs,
     uiScale: uiScale.uiScale,
     validCollectionSongIds: scoreLibrary.validCollectionSongIds,
@@ -611,6 +615,7 @@ function App() {
           onLanguageChange={setLanguage}
           playbackShortcutsController={playbackShortcutsController}
           text={text.settings}
+          themeMode={themeMode}
           uiScale={uiScale}
           updateCheck={updateCheck}
         />

@@ -378,6 +378,57 @@ describe("UI size persistence", () => {
   });
 });
 
+describe("theme mode persistence", () => {
+  it("defaults new app data to system without changing the schema version", () => {
+    expect(buildMinimalPersistedAppData().themeMode).toBe("system");
+    expect(appDataVersion).toBe(3);
+  });
+
+  it.each(["system", "light", "dark"] as const)(
+    "saves and restores %s across a JSON round trip",
+    (themeMode) => {
+      const saved = JSON.parse(
+        JSON.stringify(buildMinimalPersistedAppData({ themeMode })),
+      );
+
+      expect(saved.themeMode).toBe(themeMode);
+      expect(sanitizePersistedAppData(saved)?.themeMode).toBe(themeMode);
+    },
+  );
+
+  it("defaults old data without a theme mode and invalid values to system", () => {
+    const oldData: Record<string, unknown> = {
+      ...buildMinimalPersistedAppData(),
+    };
+    delete oldData.themeMode;
+
+    expect(sanitizePersistedAppData(oldData)?.themeMode).toBe("system");
+    expect(
+      sanitizePersistedAppData({
+        ...buildMinimalPersistedAppData(),
+        themeMode: "auto",
+      })?.themeMode,
+    ).toBe("system");
+    expect(
+      sanitizePersistedAppData({
+        ...buildMinimalPersistedAppData(),
+        themeMode: null,
+      })?.themeMode,
+    ).toBe("system");
+  });
+
+  it("keeps themeMode in the same key position after sanitizing", () => {
+    const built = buildMinimalPersistedAppData({ themeMode: "dark" });
+    const sanitized = sanitizePersistedAppData(
+      JSON.parse(JSON.stringify(built)),
+    )!;
+
+    expect(Object.keys(sanitized).indexOf("themeMode")).toBe(
+      Object.keys(built).indexOf("themeMode"),
+    );
+  });
+});
+
 describe("library sorting persistence", () => {
   it.each([1, 2, 3])("loads old version %s without sorting preferences", version => {
     const old = buildMinimalPersistedAppData();

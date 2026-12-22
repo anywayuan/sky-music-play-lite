@@ -57,6 +57,10 @@ import type {
 } from "../types/library";
 import type { V1ToV2UpgradePreferences } from "../types/v1ToV2Upgrade";
 import { normalizeUiScale, type UiScale } from "../lib/uiScale";
+import {
+  normalizeThemeMode,
+  type ThemeMode,
+} from "../lib/themeMode";
 import type { LibrarySortingPreferences } from "../types/librarySorting";
 
 export const normalAppDataSaveDebounceMs = 500;
@@ -82,6 +86,7 @@ type UseAppPersistenceOptions = {
   ) => void;
   applyPlaybackShortcuts: (playbackShortcuts: PlaybackShortcuts) => void;
   applyScoreLibrary: (library: PersistedAppData["library"]) => void;
+  applyThemeMode: (themeMode: ThemeMode) => void;
   applyUiScale: (uiScale: UiScale) => void;
   applyV1ToV2UpgradePreferences: (
     preferences: V1ToV2UpgradePreferences,
@@ -115,6 +120,7 @@ type UseAppPersistenceOptions = {
   targetWindowKeyHoldMs: number;
   targetWindowMessageMethod: TargetWindowMessageMethod;
   text: UiText["logs"];
+  themeMode: ThemeMode;
   uiScale: UiScale;
   validCollectionSongIds?: string[];
   v1ToV2UpgradePreferences: V1ToV2UpgradePreferences;
@@ -186,6 +192,7 @@ export function useAppPersistence({
   applyPlaybackSettings,
   applyPlaybackShortcuts,
   applyScoreLibrary,
+  applyThemeMode,
   applyUiScale,
   applyV1ToV2UpgradePreferences,
   canSaveAppData = true,
@@ -217,6 +224,7 @@ export function useAppPersistence({
   targetWindowKeyHoldMs,
   targetWindowMessageMethod,
   text,
+  themeMode,
   uiScale,
   validCollectionSongIds,
   v1ToV2UpgradePreferences,
@@ -278,6 +286,7 @@ export function useAppPersistence({
       selectedLibraryCategory,
       selectedPlaylistId,
       selectedSongIndex,
+      themeMode,
       validCollectionSongIds,
       uiScale,
       v1ToV2UpgradePreferences,
@@ -311,6 +320,10 @@ export function useAppPersistence({
           });
           return;
         }
+
+        // Apply the persisted theme as soon as validation succeeds instead of
+        // waiting for score storage recovery and migration to finish.
+        applyThemeMode(normalizeThemeMode(appData.themeMode));
 
         let runtimeAppData = appData;
         const persistedStoragePathBeforeStartup =
@@ -630,6 +643,7 @@ export function useAppPersistence({
     targetWindowCompatibilityProfile,
     targetWindowKeyHoldMs,
     targetWindowMessageMethod,
+    themeMode,
     uiScale,
     validCollectionSongIds,
     v1ToV2UpgradePreferences,

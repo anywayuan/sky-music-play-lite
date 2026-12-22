@@ -7,6 +7,7 @@ import type { useAppFileLogger } from "../../hooks/useAppFileLogger";
 import type { useExperimentalInput } from "../../hooks/useExperimentalInput";
 import type { useKeyMapping } from "../../hooks/useKeyMapping";
 import type { usePlaybackShortcuts } from "../../hooks/usePlaybackShortcuts";
+import type { useThemeMode } from "../../hooks/useThemeMode";
 import type { useUiScale } from "../../hooks/useUiScale";
 import type { useUpdateCheck } from "../../hooks/useUpdateCheck";
 import type { LanguageCode } from "../../i18n/uiText";
@@ -24,6 +25,7 @@ type SettingsSectionProps = {
   onLanguageChange: (language: LanguageCode) => void;
   playbackShortcutsController: ReturnType<typeof usePlaybackShortcuts>;
   text: UiText["settings"];
+  themeMode: ReturnType<typeof useThemeMode>;
   uiScale: ReturnType<typeof useUiScale>;
   updateCheck: ReturnType<typeof useUpdateCheck>;
 };
@@ -40,6 +42,7 @@ export function SettingsSection({
   onLanguageChange,
   playbackShortcutsController,
   text,
+  themeMode,
   uiScale,
   updateCheck,
 }: SettingsSectionProps) {
@@ -90,6 +93,8 @@ export function SettingsSection({
       onAccentColorReset={accentColor.resetAccentColor}
       onUiScaleChange={uiScale.setUiScale}
       uiScale={uiScale.uiScale}
+      onThemeModeChange={themeMode.setThemeMode}
+      themeMode={themeMode.themeMode}
       onLanguageChange={onLanguageChange}
       appRuntimeInfo={appFileLogger.runtimeInfo}
       onOpenLogDirectory={appFileLogger.openLogDirectory}

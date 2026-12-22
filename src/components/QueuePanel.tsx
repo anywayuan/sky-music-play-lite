@@ -76,7 +76,7 @@ export function QueuePanel({
           </h3>
         </div>
         <button
-          className="queue-panel-clear shrink-0 border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] px-[9px] py-[6px] text-[13px] text-[color:var(--app-label)] bg-[color:var(--app-surface)] cursor-pointer disabled:cursor-not-allowed disabled:text-[color:var(--app-label-tertiary)] enabled:hover:bg-[rgba(var(--app-primary-rgb),0.08)]"
+          className="queue-panel-clear shrink-0 border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] px-[9px] py-[6px] text-[13px] text-[color:var(--app-label)] bg-[color:var(--app-surface)] cursor-pointer disabled:cursor-not-allowed disabled:text-[color:var(--app-label-tertiary)] enabled:hover:bg-[color:var(--app-accent-tint-weak)]"
           type="button"
           disabled={queueItems.length === 0}
           onClick={onClearQueue}
@@ -117,7 +117,7 @@ export function QueuePanel({
                     className={cn(
                       "queue-panel-song-title min-w-0 flex items-center gap-[6px] overflow-hidden text-[color:var(--app-label)] text-[14px]",
                       song &&
-                        "group-hover:text-[color:var(--app-primary-hover)]",
+                        "group-hover:text-[color:var(--app-accent-text)]",
                     )}
                   >
                     <span className="queue-panel-song-name flex-auto min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
@@ -133,14 +133,14 @@ export function QueuePanel({
                 <div className="queue-panel-item-actions flex shrink-0 items-center gap-[8px]">
                   {index === 0 ? (
                     <span
-                      className="queue-current-badge flex-none px-[6px] py-[1px] border border-solid border-[rgba(var(--app-primary-rgb),0.35)] rounded-full text-[color:var(--app-primary-hover)] bg-[rgba(var(--app-primary-rgb),0.08)] text-[12px] font-bold overflow-visible text-clip whitespace-nowrap"
+                      className="queue-current-badge flex-none px-[6px] py-[1px] border border-solid border-[color:var(--app-accent-border)] rounded-full text-[color:var(--app-accent-text)] bg-[color:var(--app-accent-tint-weak)] text-[12px] font-bold overflow-visible text-clip whitespace-nowrap"
                       id={currentBadgeId}
                     >
                       {text.queueCurrent}
                     </span>
                   ) : null}
                   <button
-                    className="queue-panel-remove border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] px-[8px] py-[5px] text-[13px] text-[color:var(--app-label)] bg-[color:var(--app-surface)] cursor-pointer hover:bg-[rgba(var(--app-primary-rgb),0.08)]"
+                    className="queue-panel-remove border border-solid border-[color:var(--app-control-border)] rounded-[var(--app-radius-sm)] px-[8px] py-[5px] text-[13px] text-[color:var(--app-label)] bg-[color:var(--app-surface)] cursor-pointer hover:bg-[color:var(--app-accent-tint-weak)]"
                     type="button"
                     aria-label={`${text.queueRemove}: ${
                       song ? getLibrarySongName(song) : text.queueMissingSong

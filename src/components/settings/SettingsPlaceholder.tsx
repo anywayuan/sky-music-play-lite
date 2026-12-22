@@ -13,6 +13,7 @@ import {
 } from "../../lib/playbackShortcuts";
 import type { AppRuntimeInfo } from "../../lib/tauriApi";
 import type { UiScale } from "../../lib/uiScale";
+import type { ThemeMode } from "../../lib/themeMode";
 import type { KeyMapping, SkyKeyName } from "../../types/keyMapping";
 import type {
   PlaybackShortcutAction,
@@ -43,6 +44,8 @@ type SettingsPlaceholderProps = {
   onAccentColorReset: () => void;
   onUiScaleChange: (uiScale: UiScale) => void;
   uiScale: UiScale;
+  onThemeModeChange: (themeMode: ThemeMode) => void;
+  themeMode: ThemeMode;
   onKeyMappingListenStart: (skyKey: SkyKeyName) => void;
   onConfirmBeforeExitChange: (confirmBeforeExit: boolean) => void;
   onLanguageChange: (language: LanguageCode) => void;
@@ -79,6 +82,8 @@ export function SettingsPlaceholder({
   onAccentColorReset,
   onUiScaleChange,
   uiScale,
+  onThemeModeChange,
+  themeMode,
   onKeyMappingListenStart,
   onConfirmBeforeExitChange,
   onLanguageChange,
@@ -288,6 +293,8 @@ export function SettingsPlaceholder({
         onLanguageChange={onLanguageChange}
         onUiScaleChange={onUiScaleChange}
         text={text}
+        onThemeModeChange={onThemeModeChange}
+        themeMode={themeMode}
         uiScale={uiScale}
       />
       <AppInfoSettings

@@ -753,7 +753,11 @@ export const uiText = {
       confirmBeforeExit: "退出应用前确认",
       confirmBeforeExitDescription: "关闭应用时显示确认提示",
       theme: "主题",
-      systemTheme: "跟随系统",
+      themeOptions: {
+        system: "跟随系统",
+        light: "浅色",
+        dark: "深色",
+      },
       accentColor: "强调色",
       uiScale: "界面大小",
       uiScaleOptions: {
@@ -1660,7 +1664,11 @@ export const uiText = {
       confirmBeforeExitDescription:
         "Show a confirmation prompt when closing the app.",
       theme: "Theme",
-      systemTheme: "System",
+      themeOptions: {
+        system: "System",
+        light: "Light",
+        dark: "Dark",
+      },
       accentColor: "Accent color",
       uiScale: "UI Size",
       uiScaleOptions: {

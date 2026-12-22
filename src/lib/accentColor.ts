@@ -1,3 +1,5 @@
+import type { ResolvedTheme } from "./themeMode";
+
 export const defaultAccentColor = "#2f80ed";
 
 const accentColorPattern = /^#[0-9a-f]{6}$/i;
@@ -21,13 +23,28 @@ export function deriveAccentRgb(accentColor: string): string {
 
 export function deriveAccentHoverColor(accentColor: string): string {
   const normalizedColor = normalizeAccentColor(accentColor);
-  const { blue, green, red } = parseAccentColor(normalizedColor);
+  const channels = parseAccentColor(normalizedColor);
 
   return formatAccentColor({
-    blue: Math.round(blue * 0.88),
-    green: Math.round(green * 0.88),
-    red: Math.round(red * 0.88),
+    blue: Math.round(channels.blue * 0.88),
+    green: Math.round(channels.green * 0.88),
+    red: Math.round(channels.red * 0.88),
   });
+}
+
+export function deriveAccentTextColor(
+  accentColor: string,
+  resolvedTheme: ResolvedTheme = "light",
+): string {
+  const normalizedColor = normalizeAccentColor(accentColor);
+
+  if (resolvedTheme === "light") {
+    return deriveAccentHoverColor(normalizedColor);
+  }
+
+  return formatAccentColor(
+    mixAccentWithWhite(parseAccentColor(normalizedColor), 0.6),
+  );
 }
 
 export function deriveAccentContrastColor(accentColor: string): string {
@@ -61,6 +78,20 @@ function formatAccentColor({
   return `#${[red, green, blue]
     .map((channel) => channel.toString(16).padStart(2, "0"))
     .join("")}`;
+}
+
+function mixAccentWithWhite(
+  { blue, green, red }: { blue: number; green: number; red: number },
+  amount: number,
+) {
+  const mixChannel = (channel: number) =>
+    Math.round(channel + (255 - channel) * amount);
+
+  return {
+    blue: mixChannel(blue),
+    green: mixChannel(green),
+    red: mixChannel(red),
+  };
 }
 
 function toLinearChannel(channel: number) {

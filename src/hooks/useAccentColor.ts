@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import {
   defaultAccentColor,
   deriveAccentContrastColor,
   deriveAccentHoverColor,
   deriveAccentRgb,
+  deriveAccentTextColor,
   normalizeAccentColor,
 } from "../lib/accentColor";
+import type { ResolvedTheme } from "../lib/themeMode";
 
-export function useAccentColor() {
+export function useAccentColor(resolvedTheme: ResolvedTheme) {
   const [accentColor, setAccentColorState] = useState(defaultAccentColor);
 
   const setAccentColor = useCallback((value: string) => {
@@ -18,7 +20,7 @@ export function useAccentColor() {
     setAccentColorState(defaultAccentColor);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const rootStyle = document.documentElement.style;
     rootStyle.setProperty("--app-primary", accentColor);
     rootStyle.setProperty(
@@ -30,7 +32,11 @@ export function useAccentColor() {
       "--app-primary-contrast",
       deriveAccentContrastColor(accentColor),
     );
-  }, [accentColor]);
+    rootStyle.setProperty(
+      "--app-accent-text",
+      deriveAccentTextColor(accentColor, resolvedTheme),
+    );
+  }, [accentColor, resolvedTheme]);
 
   return {
     accentColor,

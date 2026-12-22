@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { CustomArticulation, CustomInstrument } from "./customInstruments";
 import { listen, type Event, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -13,6 +13,7 @@ import type { LibrarySongId } from "../types/library";
 import type { Song } from "../types/score";
 import type { ScoreRecordingInputEvent } from "../types/scoreRecording";
 import { toCanonicalManagedSong } from "./scoreSerialization";
+import type { ThemeMode } from "./themeMode";
 
 export type AppRuntimeInfo = {
   productName: string;
@@ -218,6 +219,16 @@ export type ExportedScoreFile = {
 
 export function setWebviewZoom(scaleFactor: number): Promise<void> {
   return getCurrentWebview().setZoom(scaleFactor);
+}
+
+export async function setNativeWindowTheme(
+  themeMode: ThemeMode,
+): Promise<void> {
+  if (!isTauri()) {
+    return;
+  }
+
+  await getCurrentWindow().setTheme(themeMode === "system" ? null : themeMode);
 }
 
 export async function readNativeWindowSize(): Promise<{

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Whitewind0987 and contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   languageOptions,
   type LanguageCode,
@@ -8,6 +9,7 @@ import {
 } from "../../i18n/uiText";
 import { isValidAccentColor } from "../../lib/accentColor";
 import { uiScalePresets, type UiScale } from "../../lib/uiScale";
+import { themeModes, type ThemeMode } from "../../lib/themeMode";
 import { PanelHeader } from "../PanelHeader";
 
 type SystemSettingsProps = {
@@ -21,8 +23,10 @@ type SystemSettingsProps = {
   onAccentColorReset: () => void;
   onConfirmBeforeExitChange: (confirmBeforeExit: boolean) => void;
   onLanguageChange: (language: LanguageCode) => void;
+  onThemeModeChange: (themeMode: ThemeMode) => void;
   onUiScaleChange: (uiScale: UiScale) => void;
   text: UiText["settings"];
+  themeMode: ThemeMode;
   uiScale: UiScale;
 };
 
@@ -37,10 +41,50 @@ export function SystemSettings({
   onAccentColorReset,
   onConfirmBeforeExitChange,
   onLanguageChange,
+  onThemeModeChange,
   onUiScaleChange,
   text,
+  themeMode,
   uiScale,
 }: SystemSettingsProps) {
+  const themeOptionRefs = useRef<Record<ThemeMode, HTMLButtonElement | null>>({
+    dark: null,
+    light: null,
+    system: null,
+  });
+
+  function handleThemeKeyDown(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    currentMode: ThemeMode,
+  ) {
+    const currentIndex = themeModes.indexOf(currentMode);
+    let nextIndex: number | null = null;
+
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (currentIndex + 1) % themeModes.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex =
+        (currentIndex - 1 + themeModes.length) % themeModes.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = themeModes.length - 1;
+    }
+
+    if (nextIndex === null) {
+      return;
+    }
+
+    const nextMode = themeModes[nextIndex];
+    if (nextMode === undefined) {
+      return;
+    }
+
+    event.preventDefault();
+    onThemeModeChange(nextMode);
+    themeOptionRefs.current[nextMode]?.focus();
+  }
+
   return (
     <article className="panel settings-panel settings-system-panel">
       <PanelHeader
@@ -88,8 +132,33 @@ export function SystemSettings({
           </button>
         </div>
         <div className="setting-row">
-          <span>{text.theme}</span>
-          <span className="fake-segment">{text.systemTheme}</span>
+          <span id="settings-theme-label">{text.theme}</span>
+          <div
+            className="ui-scale-segment"
+            role="radiogroup"
+            aria-labelledby="settings-theme-label"
+          >
+            {themeModes.map((mode) => (
+              <button
+                className={`ui-scale-option${
+                  themeMode === mode ? " is-active" : ""
+                }`}
+                key={mode}
+                type="button"
+                role="radio"
+                aria-checked={themeMode === mode}
+                tabIndex={themeMode === mode ? 0 : -1}
+                title={text.themeOptions[mode]}
+                onClick={() => onThemeModeChange(mode)}
+                onKeyDown={(event) => handleThemeKeyDown(event, mode)}
+                ref={(element) => {
+                  themeOptionRefs.current[mode] = element;
+                }}
+              >
+                {text.themeOptions[mode]}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="setting-row">
           <span id="settings-ui-scale-label">{text.uiScale}</span>

@@ -60,6 +60,8 @@ function settingsProps(language: LanguageCode): ComponentProps<typeof SettingsPl
     onAccentColorReset: vi.fn(),
     onUiScaleChange: vi.fn(),
     uiScale: 1.2,
+    onThemeModeChange: vi.fn(),
+    themeMode: "system",
     onKeyMappingListenStart: vi.fn(),
     onConfirmBeforeExitChange: vi.fn(),
     onLanguageChange: vi.fn(),
@@ -124,8 +126,26 @@ describe.each<LanguageCode>(["zh-CN", "en-US"])("continuous pages (%s)", (langua
     const headingPositions = headings.map((title) => markup.indexOf(`>${title}</h2>`));
     expect(headingPositions.every((position) => position >= 0)).toBe(true);
     expect(headingPositions).toEqual([...headingPositions].sort((a, b) => a - b));
-    expect(markup.match(/role="radio"/g)).toHaveLength(3);
+    expect(markup.match(/role="radio"/g)).toHaveLength(6);
     expect(markup).toContain('role="radio" aria-checked="true"');
+    expect(
+      markup.match(/role="radio" aria-checked="true" tabindex="0"/g),
+    ).toHaveLength(1);
+    expect(markup).toContain('role="radiogroup" aria-labelledby="settings-theme-label"');
+    expect(markup).toContain(`title="${text.settings.themeOptions.system}"`);
+    expect(markup).toContain(`title="${text.settings.themeOptions.light}"`);
+    expect(markup).toContain(`title="${text.settings.themeOptions.dark}"`);
+    expect(markup).toContain(`>${text.settings.themeOptions.system}</button>`);
+    expect(markup).toContain(`>${text.settings.themeOptions.light}</button>`);
+    expect(markup).toContain(`>${text.settings.themeOptions.dark}</button>`);
+    const themeOptionPositions = [
+      text.settings.themeOptions.system,
+      text.settings.themeOptions.light,
+      text.settings.themeOptions.dark,
+    ].map((label) => markup.indexOf(`>${label}</button>`));
+    expect(themeOptionPositions).toEqual(
+      [...themeOptionPositions].sort((a, b) => a - b),
+    );
     expect(markup).toContain('class="accent-color-picker" type="color"');
     expect(markup).toContain('class="accent-color-hex-input" type="text"');
     expect(markup).toContain(text.settings.experimentalInputWarning);
