@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ALLOWED_RELEASE_URL_PREFIX,
   UPDATE_MANIFEST_URL,
+  UPDATE_RELEASE_REDIRECT_URL,
 } from "../config/update";
 import {
   checkForUpdate,
@@ -36,6 +37,7 @@ export function useUpdateCheck() {
           allowedReleaseUrlPrefix: ALLOWED_RELEASE_URL_PREFIX,
           currentVersion,
           manifestUrl: UPDATE_MANIFEST_URL,
+          releaseRedirectUrl: UPDATE_RELEASE_REDIRECT_URL,
         });
 
         if (
@@ -71,6 +73,7 @@ export function useUpdateCheck() {
         allowedReleaseUrlPrefix: ALLOWED_RELEASE_URL_PREFIX,
         currentVersion,
         manifestUrl: UPDATE_MANIFEST_URL,
+        releaseRedirectUrl: UPDATE_RELEASE_REDIRECT_URL,
       });
 
       if (result.status === "available") {

@@ -4,6 +4,9 @@ export const UPDATE_MANIFEST_URL =
   import.meta.env.VITE_UPDATE_MANIFEST_URL ||
   "https://api.github.com/repos/anywayuan/sky-music-play-lite/releases/latest";
 
+export const UPDATE_RELEASE_REDIRECT_URL =
+  "https://github.com/anywayuan/sky-music-play-lite/releases/latest";
+
 export const ALLOWED_RELEASE_URL_PREFIX =
   "https://github.com/anywayuan/sky-music-play-lite/releases";
 

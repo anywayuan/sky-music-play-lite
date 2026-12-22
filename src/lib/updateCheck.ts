@@ -27,6 +27,7 @@ type UpdateCheckOptions = {
   currentVersion: string;
   manifestUrl: string;
   allowedReleaseUrlPrefix: string;
+  releaseRedirectUrl?: string;
 };
 
 type ParsedVersion = {
@@ -68,13 +69,37 @@ export async function checkForUpdate(
 export async function checkForUpdateResult(
   options: UpdateCheckOptions,
 ): Promise<UpdateCheckOutcome> {
+  const manifestOutcome = await fetchManifestUpdateOutcome(
+    options.manifestUrl,
+    options,
+  );
+
+  if (manifestOutcome !== null) {
+    return manifestOutcome;
+  }
+
+  if (options.releaseRedirectUrl !== undefined) {
+    const redirectOutcome = await fetchReleaseRedirectOutcome(options);
+
+    if (redirectOutcome !== null) {
+      return redirectOutcome;
+    }
+  }
+
+  return { status: "failed" };
+}
+
+async function fetchManifestUpdateOutcome(
+  manifestUrl: string,
+  options: UpdateCheckOptions,
+): Promise<UpdateCheckOutcome | null> {
   try {
-    const response = await fetch(options.manifestUrl, {
+    const response = await fetch(manifestUrl, {
       method: "GET",
     });
 
     if (!response.ok) {
-      return { status: "failed" };
+      return null;
     }
 
     const payload: unknown = await response.json();
@@ -83,25 +108,99 @@ export async function checkForUpdateResult(
       validateGitHubRelease(payload, options.allowedReleaseUrlPrefix);
 
     if (manifest === null) {
-      return { status: "failed" };
+      return null;
     }
 
-    const comparison = compareSemverLike(
-      options.currentVersion,
-      manifest.latestVersion,
-    );
-
-    if (comparison === null) {
-      return { status: "failed" };
-    }
-
-    return comparison === -1
-      ? { status: "available", update: manifest }
-      : { status: "up-to-date" };
+    return getUpdateOutcome(options.currentVersion, manifest);
   } catch (error) {
     console.warn("[update-check] failed", error);
-    return { status: "failed" };
+    return null;
   }
+}
+
+async function fetchReleaseRedirectOutcome(
+  options: UpdateCheckOptions,
+): Promise<UpdateCheckOutcome | null> {
+  if (options.releaseRedirectUrl === undefined) {
+    return null;
+  }
+
+  try {
+    // The unauthenticated GitHub API is rate limited per egress IP. The public
+    // release redirect has no API quota and resolves to the latest tag URL.
+    const response = await fetch(options.releaseRedirectUrl, {
+      method: "HEAD",
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const manifest = validateReleaseRedirect(
+      response.url,
+      options.allowedReleaseUrlPrefix,
+    );
+
+    if (manifest === null) {
+      return null;
+    }
+
+    return getUpdateOutcome(options.currentVersion, manifest);
+  } catch (error) {
+    console.warn("[update-check] release redirect failed", error);
+    return null;
+  }
+}
+
+function getUpdateOutcome(
+  currentVersion: string,
+  manifest: UpdateInfo,
+): UpdateCheckOutcome | null {
+  const comparison = compareSemverLike(
+    currentVersion,
+    manifest.latestVersion,
+  );
+
+  if (comparison === null) {
+    return null;
+  }
+
+  return comparison === -1
+    ? { status: "available", update: manifest }
+    : { status: "up-to-date" };
+}
+
+function validateReleaseRedirect(
+  finalUrl: unknown,
+  allowedReleaseUrlPrefix: string,
+): UpdateInfo | null {
+  if (typeof finalUrl !== "string") {
+    return null;
+  }
+
+  const normalizedPrefix = allowedReleaseUrlPrefix.replace(/\/+$/, "");
+  const tagPrefix = `${normalizedPrefix}/tag/`;
+
+  if (!finalUrl.startsWith(tagPrefix)) {
+    return null;
+  }
+
+  const tag = finalUrl.slice(tagPrefix.length).split(/[?#]/, 1)[0];
+  if (tag === undefined || tag.length === 0 || tag.includes("/")) {
+    return null;
+  }
+
+  const latestVersion = tag.replace(/^[vV]/, "");
+  if (parseSemverLike(latestVersion) === null) {
+    return null;
+  }
+
+  return {
+    latestVersion,
+    releaseUrl: finalUrl.split(/[?#]/, 1)[0],
+    notes: [],
+    updateKind: inferUpdateKind({ latestVersion }),
+  };
 }
 
 function validateUpdateManifest(

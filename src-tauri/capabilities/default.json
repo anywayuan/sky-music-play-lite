@@ -16,6 +16,7 @@
       "identifier": "http:default",
       "allow": [
         { "url": "https://api.github.com/*" },
+        { "url": "https://github.com/anywayuan/sky-music-play-lite/releases/*" },
         { "url": "http://localhost:*/*" },
         { "url": "http://127.0.0.1:*/*" }
       ]

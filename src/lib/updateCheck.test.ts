@@ -282,4 +282,75 @@ describe("checkForUpdateResult", () => {
       }),
     ).resolves.toEqual({ status: "failed" });
   });
+
+  it("falls back to the public release redirect when the API request is rate limited", async () => {
+    mockedFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: async () => ({ message: "API rate limit exceeded" }),
+    } as Response);
+    mockedFetch.mockResolvedValueOnce({
+      ok: true,
+      url: "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0",
+    } as Response);
+
+    await expect(
+      checkForUpdateResult({
+        allowedReleaseUrlPrefix,
+        currentVersion: "0.1.2",
+        manifestUrl: "https://api.github.com/repos/anywayuan/sky-music-play-lite/releases/latest",
+        releaseRedirectUrl:
+          "https://github.com/anywayuan/sky-music-play-lite/releases/latest",
+      }),
+    ).resolves.toEqual({
+      status: "available",
+      update: {
+        latestVersion: "0.2.0",
+        releaseUrl:
+          "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0",
+        notes: [],
+        updateKind: "recommended",
+      },
+    });
+  });
+
+  it("uses the public release redirect for up-to-date and rejects untrusted redirects", async () => {
+    mockedFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: async () => ({}),
+    } as Response);
+    mockedFetch.mockResolvedValueOnce({
+      ok: true,
+      url: "https://github.com/anywayuan/sky-music-play-lite/releases/tag/v0.2.0",
+    } as Response);
+    await expect(
+      checkForUpdateResult({
+        allowedReleaseUrlPrefix,
+        currentVersion: "0.2.0",
+        manifestUrl: "https://api.github.com/repos/anywayuan/sky-music-play-lite/releases/latest",
+        releaseRedirectUrl:
+          "https://github.com/anywayuan/sky-music-play-lite/releases/latest",
+      }),
+    ).resolves.toEqual({ status: "up-to-date" });
+
+    mockedFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: async () => ({}),
+    } as Response);
+    mockedFetch.mockResolvedValueOnce({
+      ok: true,
+      url: "https://example.test/releases/tag/v9.9.9",
+    } as Response);
+    await expect(
+      checkForUpdateResult({
+        allowedReleaseUrlPrefix,
+        currentVersion: "0.2.0",
+        manifestUrl: "https://api.github.com/repos/anywayuan/sky-music-play-lite/releases/latest",
+        releaseRedirectUrl:
+          "https://github.com/anywayuan/sky-music-play-lite/releases/latest",
+      }),
+    ).resolves.toEqual({ status: "failed" });
+  });
 });
