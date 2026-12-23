@@ -27,11 +27,26 @@ SkyMusicPlay Lite is a lightweight automatic music-playing tool for **Sky: Child
 
 Built with **Tauri v2 + React + TypeScript + Rust**, it provides score management, preview playback, and Windows real playback.
 
+## 丨About This Fork
+
+This repository is a **personal-use fork** maintained by [@anywayuan](https://github.com/anywayuan), based on [Whitewind0987/sky-music-play-lite](https://github.com/Whitewind0987/sky-music-play-lite) (the “upstream project”). It is not an official upstream release.
+
+This fork may contain my own feature changes, fixes, or experimental adjustments, and may not yet include the latest upstream commits. Features, version numbers, and release cadence may therefore differ. The upstream author does not maintain or support this fork.
+
+You are welcome to use either version. If you like this fork, download it from this repository; if you prefer the original upstream version, download it from the upstream repository. Please download from and report issues to the corresponding repository:
+
+| Version | Download | Issue reporting |
+| --- | --- | --- |
+| **This fork (personal-use version)** | [This repository's Releases](https://github.com/anywayuan/sky-music-play-lite/releases/latest) | [This repository's Issues](https://github.com/anywayuan/sky-music-play-lite/issues) |
+| **Upstream original (maintained by the original author)** | [Upstream Releases](https://github.com/Whitewind0987/sky-music-play-lite/releases/latest) | [Upstream Issues](https://github.com/Whitewind0987/sky-music-play-lite/issues) |
+
+This fork's in-app update check, update notifications, and release notes point to this repository's Releases. Do not treat installers from the two repositories as a single update channel; back up your local scores and settings before switching sources.
+
 ## 丨Quick Start
 
 ### Download
 
-Download the latest stable version from **GitHub Releases**:
+Stable builds from this repository are published on **GitHub Releases**:
 
 - [Download SkyMusicPlay Lite](https://github.com/anywayuan/sky-music-play-lite/releases/latest)
 
@@ -50,17 +65,15 @@ For first-time setup or detailed usage instructions, see:
 
 The manual is currently written in Simplified Chinese.
 
+The upstream user manual is available as a feature reference. Because this fork may change features, use this repository's README and the matching release notes when they differ.
+
 ## 丨Support the Project
 
-SkyMusicPlay Lite will remain **free and open source**.
+This fork is free and open source under GPL-3.0-only and has no paid-exclusive features.
 
-If you find the project useful and would like to support its continued maintenance, you can make a voluntary contribution through Afdian.
+If this fork helps you, consider starring this repository or sharing feedback. To support the upstream author's ongoing work, visit the [upstream repository](https://github.com/Whitewind0987/sky-music-play-lite) or make a voluntary contribution through the upstream author's [Afdian page](https://afdian.com/a/WhiteWind).
 
-> ❤️ **[Support SkyMusicPlay Lite on Afdian](https://afdian.com/a/WhiteWind)**
-
-Sponsorship does not affect access to any features and does not provide paid-exclusive features or development priority.
-
-Thanks to everyone who uses, stars, provides feedback for, or supports SkyMusicPlay Lite.
+Upstream sponsorship does not affect access to any features and does not provide paid-exclusive features or development priority.
 
 ## 丨Features
 
@@ -170,22 +183,26 @@ npm run release:verify -- --tag v0.9.5
 
 ## 丨Issue Reporting
 
-If you encounter a bug, compatibility issue, or other unexpected behavior, please submit a report through [GitHub Issues](https://github.com/anywayuan/sky-music-play-lite/issues).
+Please use the feedback channel for the version you are using:
 
-When submitting an issue, please include the application version, a description of the problem, and steps to reproduce it when possible.
+- **This fork**: submit reports through [this repository's Issues](https://github.com/anywayuan/sky-music-play-lite/issues).
+- **Upstream original**: submit reports through [upstream Issues](https://github.com/Whitewind0987/sky-music-play-lite/issues).
+
+Please do not send this fork's issues upstream or upstream-only issues to this fork.
+
+When submitting an issue, include the application version and download source, your Windows version, the problem, steps to reproduce it, and the expected and actual results. For score, import, or real playback issues, include the score source / format and logs or screenshots when available. Remove personal information from logs and screenshots before sharing them.
 
 ## 丨Community & Contact
 
-- **QQ Group**: `632482169`
-- **GitHub**: [@Whitewind0987](https://github.com/Whitewind0987)
+- **Fork maintainer**: [@anywayuan](https://github.com/anywayuan) (please use [this repository's Issues](https://github.com/anywayuan/sky-music-play-lite/issues))
+- **Upstream author**: [@Whitewind0987](https://github.com/Whitewind0987)
+- **Upstream QQ Group**: `632482169` (for the upstream project; please report this fork's issues in this repository's Issues)
 
-You are welcome to discuss usage, feature ideas, and music scores.
-
-For bug reports and other issues, please use [GitHub Issues](https://github.com/anywayuan/sky-music-play-lite/issues) whenever possible.
+This fork is maintained in personal time; response and fix times may vary.
 
 ## 丨License
 
-SkyMusicPlay Lite software code is licensed under the **GNU General Public License version 3 only (GPL-3.0-only)**.
+This repository is a fork of the upstream SkyMusicPlay Lite project and retains its copyright and license notices. This repository's software code is licensed under the **GNU General Public License version 3 only (GPL-3.0-only)**, and the modifications are provided under the same license.
 
 Copyright (C) 2026 Whitewind0987 and contributors
 
@@ -195,7 +212,9 @@ The built-in score resources under `public/builtin-scores/scores/` are used with
 
 ## 丨Acknowledgements
 
-SkyMusicPlay Lite is inspired by [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) and other related Sky automatic music-playing tools.
+Thanks to [@Whitewind0987](https://github.com/Whitewind0987) for creating and maintaining the upstream project, and to all upstream contributors.
+
+Upstream SkyMusicPlay Lite is inspired by [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) and other related Sky automatic music-playing tools.
 
 The built-in score resources and the use of the score decryption compatibility logic / format rules are included with permission from the original author of [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows).
 
@@ -203,4 +222,4 @@ The built-in score resources are not covered by SkyMusicPlay Lite's GPL-3.0-only
 
 Thanks to [@wjhhuizi](https://github.com/wjhhuizi) for submitting [PR #1](https://github.com/Whitewind0987/sky-music-play-lite/pull/1), which provided the core proposal and initial implementation for the `scores-v2` format and long-note support.
 
-This project is an independent lightweight implementation.
+The upstream project is an independent lightweight implementation; this repository is a personal derivative fork, not an official upstream release.

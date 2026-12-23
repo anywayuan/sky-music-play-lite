@@ -26,11 +26,26 @@ SkyMusicPlay Lite 是一款面向 Windows 的轻量级《Sky 光·遇》自动�
 
 项目使用 **Tauri v2 + React + TypeScript + Rust** 构建，提供曲谱管理、预览播放、Windows 真实播放等功能。
 
+## 丨关于这个版本
+
+本仓库是 [@anywayuan](https://github.com/anywayuan) 基于 [Whitewind0987/sky-music-play-lite](https://github.com/Whitewind0987/sky-music-play-lite)（下称“上游”）二次开发的**个人自用分支**，不是上游官方版本。
+
+本分支可能包含我自己的功能改动、修复或实验性调整，也可能尚未同步上游的最新提交，因此两边的功能、版本号和更新节奏可能不同。上游作者不负责本分支的维护与支持。
+
+两个版本都可以使用：喜欢这个分支，可以直接下载本仓库版本；更偏好原版，也欢迎前往上游仓库下载。请从对应仓库下载，并把问题反馈到对应仓库：
+
+| 版本 | 下载安装 | 问题反馈 |
+| --- | --- | --- |
+| **本仓库版本（个人二次开发版）** | [本仓库 Releases](https://github.com/anywayuan/sky-music-play-lite/releases/latest) | [本仓库 Issues](https://github.com/anywayuan/sky-music-play-lite/issues) |
+| **上游原版（原作者维护）** | [上游 Releases](https://github.com/Whitewind0987/sky-music-play-lite/releases/latest) | [上游 Issues](https://github.com/Whitewind0987/sky-music-play-lite/issues) |
+
+本分支的 App 内更新检查、更新提醒和发布说明指向本仓库 Releases。请不要把两个仓库的安装包当作同一发布渠道的更新包混用；切换版本来源前，建议先备份本地曲谱与设置。
+
 ## 丨快速开始
 
 ### 下载
 
-请前往 **GitHub Releases** 下载最新稳定版本：
+本仓库的稳定版发布在 **GitHub Releases**：
 
 - [下载 SkyMusicPlay Lite](https://github.com/anywayuan/sky-music-play-lite/releases/latest)
 
@@ -47,17 +62,15 @@ SkyMusicPlay Lite 是一款面向 Windows 的轻量级《Sky 光·遇》自动�
 
 - [SkyMusicPlay Lite 使用手册](https://www.kdocs.cn/l/ca0kaYgxB59Z)
 
+上游的用户手册可以作为功能参考。由于本分支可能调整功能，手册内容与本分支不一致时，请以本仓库 README 和对应版本的发布说明为准。
+
 ## 丨支持项目
 
-SkyMusicPlay Lite 会继续保持 **免费和开源**。
+本分支按 GPL-3.0-only 开源，不提供付费专属功能。
 
-如果这个项目对你有帮助，并且愿意支持项目的持续维护，可以通过爱发电进行自愿赞助。
+如果这个分支对你有帮助，欢迎 Star 本仓库或提交反馈。如果你想支持上游作者的持续维护，可以前往 [上游仓库](https://github.com/Whitewind0987/sky-music-play-lite)，或通过上游作者的 [爱发电页面](https://afdian.com/a/WhiteWind) 自愿赞助上游项目。
 
-> ❤️ **[在爱发电支持 SkyMusicPlay Lite](https://afdian.com/a/WhiteWind)**
-
-赞助不会影响任何功能的使用，也不会提供付费专属功能或功能优先权。
-
-感谢每一位使用、Star、反馈和支持 SkyMusicPlay Lite 的人。
+上游项目的赞助不会影响功能的使用，也不会提供付费专属功能或功能优先权。
 
 ## 丨主要功能
 
@@ -170,22 +183,26 @@ npm run release:verify -- --tag v0.9.5
 
 ## 丨问题反馈
 
-如果遇到 Bug、兼容性问题或其他异常，请通过 [GitHub Issues](https://github.com/anywayuan/sky-music-play-lite/issues) 提交反馈。
+请按当前使用的版本选择反馈渠道：
 
-提交问题时，建议说明软件版本、问题现象和复现方式。
+- **本仓库二次开发版**：请到 [本仓库 Issues](https://github.com/anywayuan/sky-music-play-lite/issues) 提交反馈。
+- **上游原版**：请到 [上游 Issues](https://github.com/Whitewind0987/sky-music-play-lite/issues) 提交反馈。
+
+请不要把本分支的问题提交给上游，也不要把上游原版的问题提交到本仓库。
+
+提交问题时，建议写清软件版本和下载来源、Windows 版本、问题现象、复现步骤、期望结果与实际结果。涉及曲谱、导入或真实播放时，可以补充曲谱来源 / 格式以及日志或截图。分享日志和截图前，请先给个人信息打码。
 
 ## 丨交流与联系
 
-- **QQ 群**：`632482169`
-- **GitHub**：[@Whitewind0987](https://github.com/Whitewind0987)
+- **本分支维护者**：[@anywayuan](https://github.com/anywayuan)（请通过 [本仓库 Issues](https://github.com/anywayuan/sky-music-play-lite/issues) 反馈）
+- **上游作者**：[@Whitewind0987](https://github.com/Whitewind0987)
+- **上游 QQ 群**：`632482169`（上游项目的交流群；本分支的问题请走本仓库 Issues）
 
-欢迎交流使用体验、功能建议和曲谱相关内容。
-
-问题反馈建议优先使用 [GitHub Issues](https://github.com/anywayuan/sky-music-play-lite/issues)。
+本分支为个人自用维护，回复和修复时间不固定，感谢理解。
 
 ## 丨开源协议
 
-SkyMusicPlay Lite 的软件代码采用 **GNU General Public License v3.0 only（GPL-3.0-only）**。
+本仓库基于上游 SkyMusicPlay Lite 进行二次开发，保留上游的版权及许可证声明。本仓库的软件代码同样采用 **GNU General Public License v3.0 only（GPL-3.0-only）**，修改部分按相同许可证提供。
 
 Copyright (C) 2026 Whitewind0987 and contributors
 
@@ -195,7 +212,9 @@ Copyright (C) 2026 Whitewind0987 and contributors
 
 ## 丨致谢
 
-SkyMusicPlay Lite 受到 [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) 以及相关 Sky 光遇自动弹琴软件的启发。
+感谢 [@Whitewind0987](https://github.com/Whitewind0987) 创建并维护上游项目，也感谢所有上游贡献者。
+
+上游 SkyMusicPlay Lite 受到 [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) 以及相关 Sky 光遇自动弹琴软件的启发。
 
 内置曲谱资源以及曲谱解密兼容逻辑 / 格式规则的使用经 [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) 原作者许可。
 
@@ -203,4 +222,4 @@ SkyMusicPlay Lite 受到 [SkyMusicPlay-for-Windows](https://github.com/windhide/
 
 感谢 [@wjhhuizi](https://github.com/wjhhuizi) 提交 [PR #1](https://github.com/Whitewind0987/sky-music-play-lite/pull/1)，为 `scores-v2` 曲谱格式和长音 / 延音支持提供了核心方案与初始实现。
 
-本项目是独立的轻量级实现。
+上游项目是独立的轻量级实现；本仓库是其个人二次开发分支，不是上游官方版本。
