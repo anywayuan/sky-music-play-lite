@@ -208,7 +208,9 @@ Copyright (C) 2026 Whitewind0987 and contributors
 
 完整的当前许可证见 [LICENSE](./LICENSE)，历史许可声明及第三方资源信息见 [NOTICE](./NOTICE)。
 
-`public/builtin-scores/scores/` 下的内置曲谱资源经 [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) 原作者许可使用，不属于 SkyMusicPlay Lite 的 GPL-3.0-only 软件代码授权范围，相关权利归各自权利人所有。
+本分支的内置曲谱资源沿用上游 SkyMusicPlay Lite，未将其纳入本分支的 GPL-3.0-only 软件代码授权范围。上游 [NOTICE](https://github.com/Whitewind0987/sky-music-play-lite/blob/main/NOTICE) 说明，这些资源来自或基于 SkyMusicPlay-for-Windows 的资源，其使用经原作者许可，相关权利归各自权利人所有。
+
+[SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) 的原项目 README 将项目许可标注为 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans)，并要求注明原作者出处、禁止商业用途。若该许可适用于相关曲谱，使用或再分发时还需遵守署名、非商业性使用等条件；具体适用以原项目许可和原作者授权范围为准。
 
 ## 丨致谢
 
@@ -216,9 +218,9 @@ Copyright (C) 2026 Whitewind0987 and contributors
 
 上游 SkyMusicPlay Lite 受到 [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) 以及相关 Sky 光遇自动弹琴软件的启发。
 
-内置曲谱资源以及曲谱解密兼容逻辑 / 格式规则的使用经 [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) 原作者许可。
+上游内置曲谱资源以及曲谱解密兼容逻辑 / 格式规则的使用经 [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) 原作者许可，本分支沿用上游的相关说明。
 
-内置曲谱资源不属于 SkyMusicPlay Lite 的 GPL-3.0-only 软件代码授权范围，相关权利归各自权利人所有；当前 `src/lib/sheetDecrypt.ts` 是 SkyMusicPlay Lite 自行实现的 TypeScript 兼容实现，属于本项目的软件代码。
+上游内置曲谱资源不属于 SkyMusicPlay Lite 的 GPL-3.0-only 软件代码授权范围，相关权利归各自权利人所有；当前 `src/lib/sheetDecrypt.ts` 是 SkyMusicPlay Lite 自行实现的 TypeScript 兼容实现，属于本项目的软件代码。
 
 感谢 [@wjhhuizi](https://github.com/wjhhuizi) 提交 [PR #1](https://github.com/Whitewind0987/sky-music-play-lite/pull/1)，为 `scores-v2` 曲谱格式和长音 / 延音支持提供了核心方案与初始实现。
 

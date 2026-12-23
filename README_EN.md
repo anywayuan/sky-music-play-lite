@@ -208,7 +208,9 @@ Copyright (C) 2026 Whitewind0987 and contributors
 
 See [LICENSE](./LICENSE) for the complete current license and [NOTICE](./NOTICE) for historical notices and third-party resource information.
 
-The built-in score resources under `public/builtin-scores/scores/` are used with permission from the original author of [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows). They are outside SkyMusicPlay Lite's GPL-3.0-only software-code grant, and the relevant rights remain with their respective rights holders.
+The built-in score resources under `public/builtin-scores/scores/` are carried over from upstream SkyMusicPlay Lite and are not included in this fork's GPL-3.0-only software-code grant. The upstream [NOTICE](https://github.com/Whitewind0987/sky-music-play-lite/blob/main/NOTICE) states that these resources originate from or are based on resources obtained from SkyMusicPlay-for-Windows, were used with the original author's permission, and remain subject to their respective rights holders.
+
+The [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) README lists [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) as its project license and requires attribution to the original author and prohibits commercial use. If that license applies to the relevant score resources, their use or redistribution must also comply with its attribution and noncommercial terms. The applicable terms are governed by the original project's license and the original author's permission.
 
 ## 丨Acknowledgements
 
@@ -216,9 +218,9 @@ Thanks to [@Whitewind0987](https://github.com/Whitewind0987) for creating and ma
 
 Upstream SkyMusicPlay Lite is inspired by [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows) and other related Sky automatic music-playing tools.
 
-The built-in score resources and the use of the score decryption compatibility logic / format rules are included with permission from the original author of [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows).
+The upstream project's built-in score resources and the use of the score decryption compatibility logic / format rules are included with permission from the original author of [SkyMusicPlay-for-Windows](https://github.com/windhide/SkyMusicPlay-for-Windows); this fork carries over the upstream notice.
 
-The built-in score resources are not covered by SkyMusicPlay Lite's GPL-3.0-only software-code license and remain subject to the rights of their respective rights holders. The current `src/lib/sheetDecrypt.ts` source is SkyMusicPlay Lite's own TypeScript compatibility implementation and is part of this project's software code.
+The upstream built-in score resources are not covered by SkyMusicPlay Lite's GPL-3.0-only software-code license and remain subject to the rights of their respective rights holders. The current `src/lib/sheetDecrypt.ts` source is SkyMusicPlay Lite's own TypeScript compatibility implementation and is part of this project's software code.
 
 Thanks to [@wjhhuizi](https://github.com/wjhhuizi) for submitting [PR #1](https://github.com/Whitewind0987/sky-music-play-lite/pull/1), which provided the core proposal and initial implementation for the `scores-v2` format and long-note support.
 
